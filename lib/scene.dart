@@ -183,19 +183,21 @@ class ScenePainter extends CustomPainter {
     p.rect(14, 98, 76, 4, P.wood);
 
     // picture frame
-    p.rect(112, 46, 32, 24, P.darkBrown);
-    p.rect(115, 49, 26, 18, P.paleCyan);
-    p.rect(115, 61, 26, 6, P.green);
-    p.circle(133, 55, 3, P.yellow);
+    p.rect(116, 46, 36, 28, P.darkBrown);
+    p.rect(119, 49, 30, 22, P.paleCyan);
+    p.rect(119, 63, 30, 8, P.green);
+    p.circle(141, 56, 3, P.yellow);
 
-    // bed with blanket and pillow
-    p.rect(219, 118, 10, 52, P.darkBrown);
-    p.rect(165, 139, 61, 10, P.white);
-    p.rect(165, 144, 45, 10, P.blue);
-    p.rect(165, 144, 45, 1, P.sky);
-    p.rect(197, 133, 19, 8, P.paleCyan);
-    p.rect(168, 154, 4, 16, P.darkBrown);
-    p.rect(213, 154, 4, 16, P.darkBrown);
+    // bed: tall headboard on the right, low footboard on the left
+    p.rect(218, 128, 8, _floorY - 128, P.darkBrown); // headboard
+    p.rect(216, 125, 12, 4, P.wood); // cap
+    p.rect(160, 146, 6, _floorY - 146, P.darkBrown); // footboard
+    p.rect(160, 143, 6, 3, P.wood);
+    p.rect(166, 158, 52, 5, P.wood); // side rail
+    p.rect(166, 148, 52, 8, P.white); // mattress
+    p.rect(202, 142, 14, 6, P.paleCyan); // pillow
+    p.rect(166, 146, 36, 14, P.blue); // blanket, draping over the side
+    p.rect(166, 146, 36, 1, P.sky);
 
     // plant
     p.rect(27, 154, 16, 16, P.orange);
@@ -505,7 +507,7 @@ class ScenePainter extends CustomPainter {
     };
     final music = v.musicPlaying;
     if (music) _nowPlaying(p);
-    if (!v.dead) p.text('$name - $where', 6, sceneTop + (music ? 17 : 4), [P.white], shadow: P.ink);
+    if (!v.dead) p.text('$name - $where', 6, sceneTop + (music ? 17 : 5), [P.white], scale: 2, shadow: P.ink);
   }
 
   /// "♪ TITLE - ARTIST" ticker along the top of the scene; scrolls when too long.
