@@ -1,4 +1,4 @@
-# Rotapet runs + 240×240 grid — design
+# Rotapet runs, 240×240 grid, tap-to-jump and day/night — design
 
 Date: 2026-12-06 · Status: draft for approval
 
@@ -27,7 +27,7 @@ Separately, the whole game moves from a 180×180 to a **240×240** art grid for 
 - Wardrobe / wearing clothes on screen or in runs (later feature — the catalogue and save
   format must allow it).
 - Several levels per run, meta-progression, shops.
-- Touch-first play in runs (buttons are exposed in rotation 1; touch stays a fallback).
+- Any touch input in runs (buttons only; the pet screen keeps touch + buttons).
 - Kotlin-driven runs or a game engine (see Approaches — kept as later options).
 
 ## Anti-goals (failure even if it "works")
@@ -116,8 +116,9 @@ Chosen by the user: **1**. Options 2 and 3 are kept on record for later.
 | Start | pause | pause |
 
 Puffed: slow rise per flap, slow fall, can't shoot until exhaling, moves slower horizontally.
-Flight is unlimited (like the genre) but the level design caps vertical space. Touch fallback:
-left/right thirds = move, centre tap = A, two-finger tap = B (my call; minimal).
+Flight is unlimited (like the genre) but the level design caps vertical space.
+**Runs are buttons only — no touch controls** (user decision); touches are ignored during a
+run, including on the result screen (A continues).
 
 ### Level
 
@@ -169,6 +170,36 @@ left/right thirds = move, centre tap = A, two-finger tap = B (my call; minimal).
 - Dart (`flutter test`): generator determinism per seed, every generated level passes the
   validator for 500 seeds, physics (jump height, flap, fall speed), enemy collisions.
 - Device: play a run with the hinge in position 1, swivel mid-run, check SFX and 30 fps.
+
+## Part 3 — pet screen extras
+
+### Tap to jump (user request)
+
+- On the pet screen (rotation 0, main mode), tapping anywhere in the **scene** — not on the
+  icon bars, which keep their actions — makes the pet jump: a ~0.5 s hop arc (up ~16 art px
+  and back, integer steps) with a short `hop` SFX and a tiny dust puff on landing.
+- My calls: only when awake, not an egg, not dead (an egg wobbles instead; a sleeping pet
+  shows an extra "Z" and stays asleep); a new tap during a hop is ignored; purely visual —
+  no stat effect.
+
+### Day / night cycle (user request)
+
+- Four phases from the local clock: **amanecer** (sunrise) 06–08, **dia** 08–19,
+  **atardecer** (sunset) 19–21, **noche** 21–06 (my proposal, not objected to).
+- Shown in every scene: the casa and cafeteria windows, the parque/calle sky (calle at night,
+  parque otherwise). Sunrise/sunset: orange-pink-purple gradients, low sun; night: moon and
+  twinkling stars; the scene gets a light dim at sunrise/sunset.
+- Background cache keys become `place-phase` instead of `place-night`.
+- Sleep (user decision, option b): **babies sleep too**, and every species keeps **its own
+  bedtime** from the `Species` table, like the original — so bedtime won't always line up
+  with the window's night phase, on purpose.
+  - Remove the "babies never sleep" rule from `Species.isSleepTime`.
+  - Give PIXI a bedtime: **20:00 → 08:00** (my call: little ones go to bed earliest).
+    Egg still never sleeps.
+  - Engine tests: PIXI asleep at 21:00 and awake at 09:00; the existing 65-minute baby test
+    runs at 10:00 and is unaffected.
+  - While asleep the pet can't go on a run (already in Part 2) and the window shows whatever
+    phase the clock says.
 
 ## Left to the builder
 
