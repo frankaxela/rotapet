@@ -28,7 +28,7 @@ class PetView {
         musicTitle = m['musicTitle'] as String?,
         musicArtist = m['musicArtist'] as String?,
         musicAccess = m['musicAccess'] as bool? ?? false,
-        spinBonusAt = (m['spinBonusAt'] as num?)?.toInt();
+        clothes = ((m['clothes'] as List?) ?? const []).whereType<String>().toList();
 
   static int _i(Object? v, [int fallback = 0]) => (v as num?)?.toInt() ?? fallback;
 
@@ -68,8 +68,8 @@ class PetView {
 
   bool get musicPlaying => musicTitle != null;
 
-  /// When spinning the screen last earned a happy heart (epoch ms), or null.
-  final int? spinBonusAt;
+  /// Clothing ids the pet owns (see Kotlin `Clothes.ALL`).
+  final List<String> clothes;
 
   bool get isEgg => species == 'egg';
 }

@@ -44,8 +44,8 @@ data class PetState(
     var snackTimes: MutableList<Long> = mutableListOf(),
     var dead: Boolean = false,
     var diedAt: Long? = null,
-    /** Last time spinning the RG Rotate's screen earned a happy heart (cooldown). */
-    var lastSpinBonusAt: Long? = null,
+    /** Clothing ids found in runs (survives a new egg). */
+    var clothes: MutableSet<String> = mutableSetOf(),
 ) {
     companion object {
         const val MAX_HEARTS = 4
@@ -75,7 +75,7 @@ class PetEngine(
     private val s get() = state
 
     fun newEgg() {
-        state = PetState.newEgg(now())
+        state = PetState.newEgg(now()).also { it.clothes = s.clothes }
     }
 
     /** When music started playing (as observed live), or null. Not persisted on purpose. */
@@ -295,14 +295,25 @@ class PetEngine(
         return true
     }
 
-    /** The RG Rotate's screen was swivelled: +1 happy heart, once per [SPIN_COOLDOWN_MIN]. */
-    fun spin(): Boolean {
-        if (!canInteract) return false
-        val t = now()
-        val last = s.lastSpinBonusAt
-        if (last != null && t - last < SPIN_COOLDOWN_MIN * MINUTE) return false
-        s.lastSpinBonusAt = t
-        s.happy = min(PetState.MAX_HEARTS, s.happy + 1)
+    /**
+     * A side-scrolling run ended. Win: +1 happy, each meal +1 hunger, each snack +1 happy,
+     * new clothes are kept (owned/duplicate ones become a snack). Loss: -1 hunger, -1 happy.
+     * Run snacks are plain hearts: no weight, no snack-sickness count.
+     */
+    fun finishRun(won: Boolean, meals: Int, snacks: Int, clothes: List<String>): Boolean {
+        if (!canInteract || s.sick) return false
+        if (won) {
+            var happy = 1 + max(0, snacks)
+            for (id in clothes) {
+                if (id !in Clothes.ALL) continue
+                if (!s.clothes.add(id)) happy++
+            }
+            s.hunger = min(PetState.MAX_HEARTS, s.hunger + max(0, meals))
+            s.happy = min(PetState.MAX_HEARTS, s.happy + happy)
+        } else {
+            s.hunger = max(0, s.hunger - 1)
+            s.happy = max(0, s.happy - 1)
+        }
         return true
     }
 
@@ -364,7 +375,7 @@ class PetEngine(
             "dead" to s.dead,
             "careMistakes" to s.totalCareMistakes,
             "bornAt" to s.bornAt,
-            "spinBonusAt" to s.lastSpinBonusAt,
+            "clothes" to Clothes.ALL.filter { it in s.clothes },
         )
     }
 
@@ -376,8 +387,5 @@ class PetEngine(
 
         /** Minutes of music per happy heart gained. */
         const val MUSIC_HAPPY_MIN = 20L
-
-        /** Minutes between two screen-spin bonuses. */
-        const val SPIN_COOLDOWN_MIN = 30L
     }
 }

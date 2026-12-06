@@ -43,13 +43,14 @@ class PetStore(private val prefs: SharedPreferences) {
             .put("snackTimes", JSONArray(s.snackTimes))
             .put("dead", s.dead)
             .put("diedAt", s.diedAt ?: JSONObject.NULL)
-            .put("lastSpinBonusAt", s.lastSpinBonusAt ?: JSONObject.NULL)
+            .put("clothes", JSONArray(s.clothes.toList()))
         prefs.edit().putString(KEY, o.toString()).apply()
     }
 
     private fun fromJson(o: JSONObject): PetState {
         fun JSONObject.longOrNull(k: String): Long? = if (isNull(k)) null else optLong(k)
         val snacks = o.optJSONArray("snackTimes") ?: JSONArray()
+        val clothes = o.optJSONArray("clothes") ?: JSONArray()
         return PetState(
             species = Species.fromWire(o.optString("species")) ?: Species.EGG,
             bornAt = o.optLong("bornAt"),
@@ -79,7 +80,8 @@ class PetStore(private val prefs: SharedPreferences) {
             snackTimes = MutableList(snacks.length()) { snacks.getLong(it) },
             dead = o.optBoolean("dead"),
             diedAt = o.longOrNull("diedAt"),
-            lastSpinBonusAt = if (o.has("lastSpinBonusAt")) o.longOrNull("lastSpinBonusAt") else null,
+            clothes = MutableList(clothes.length()) { clothes.optString(it) }
+                .filterTo(mutableSetOf()) { it in Clothes.ALL },
         )
     }
 

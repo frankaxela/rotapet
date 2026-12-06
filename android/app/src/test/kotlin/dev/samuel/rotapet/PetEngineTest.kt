@@ -92,27 +92,81 @@ class PetEngineTest {
         assertEquals(happy, e.state.happy)
     }
 
-    @Test
-    fun `spinning the screen gives one happy heart with a 30 minute cooldown`() {
-        val e = engine(PetState.newEgg(start).apply { species = Species.BLOOP; happy = 2 })
-        e.advance(1) // first step consumes the initial decay timers (happy 2 → 1)
-        assertEquals(1, e.state.happy)
-        assertTrue(e.spin())
-        assertEquals(2, e.state.happy)
-        e.advance(29)
-        assertFalse(e.spin()) // still cooling down
-        assertEquals(2, e.state.happy)
-        e.advance(1)
-        assertTrue(e.spin())
-        assertEquals(3, e.state.happy)
+    private fun bloop(configure: PetState.() -> Unit = {}): PetEngine {
+        val e = engine(PetState.newEgg(start).apply { species = Species.BLOOP })
+        e.advance(1) // first step consumes the initial decay timers
+        e.state.configure()
+        return e
     }
 
     @Test
-    fun `no spin bonus for an egg or a sleeping pet`() {
-        assertFalse(engine().spin()) // egg
-        val sleeping = engine(PetState.newEgg(start).apply { species = Species.BLOOP; asleep = true; happy = 1 })
-        assertFalse(sleeping.spin())
-        assertEquals(1, sleeping.state.happy)
+    fun `a won run adds happiness, food and new clothes`() {
+        val e = bloop { hunger = 1; happy = 1 }
+        assertTrue(e.finishRun(true, meals = 2, snacks = 1, clothes = listOf("gorro")))
+        assertEquals(3, e.state.hunger)
+        assertEquals(3, e.state.happy) // 1 win + 1 snack
+        assertEquals(setOf("gorro"), e.state.clothes)
+    }
+
+    @Test
+    fun `hearts are capped at four`() {
+        val e = bloop { hunger = 4; happy = 4 }
+        assertTrue(e.finishRun(true, 3, 3, emptyList()))
+        assertEquals(4, e.state.hunger)
+        assertEquals(4, e.state.happy)
+    }
+
+    @Test
+    fun `a lost run costs one hunger and one happy heart`() {
+        val e = bloop { hunger = 3; happy = 3 }
+        assertTrue(e.finishRun(false, 2, 2, listOf("gorro")))
+        assertEquals(2, e.state.hunger)
+        assertEquals(2, e.state.happy)
+        assertTrue(e.state.clothes.isEmpty())
+    }
+
+    @Test
+    fun `duplicate clothes become snacks`() {
+        val e = bloop { happy = 1; clothes = mutableSetOf("gorro") }
+        assertTrue(e.finishRun(true, 0, 0, listOf("gorro", "gorro", "capa")))
+        assertEquals(setOf("gorro", "capa"), e.state.clothes)
+        assertEquals(4, e.state.happy) // 1 + 1 win + 2 dupes, capped
+    }
+
+    @Test
+    fun `unknown clothing ids are ignored`() {
+        val e = bloop { clothes = mutableSetOf("capa") }
+        assertTrue(e.finishRun(true, 0, 0, listOf("sombrero")))
+        assertEquals(setOf("capa"), e.state.clothes)
+    }
+
+    @Test
+    fun `run snacks do not count toward snack sickness`() {
+        val e = bloop()
+        e.finishRun(true, 0, 6, emptyList())
+        assertFalse(e.state.sick)
+        assertTrue(e.state.snackTimes.isEmpty())
+    }
+
+    @Test
+    fun `finishing a run is refused while asleep or sick`() {
+        val asleep = bloop { asleep = true; hunger = 2; happy = 2 }
+        assertFalse(asleep.finishRun(true, 1, 1, listOf("gorro")))
+        assertEquals(2, asleep.state.hunger)
+        assertEquals(2, asleep.state.happy)
+        assertTrue(asleep.state.clothes.isEmpty())
+        val sick = bloop { sick = true; happy = 2 }
+        assertFalse(sick.finishRun(true, 0, 0, emptyList()))
+        assertEquals(2, sick.state.happy)
+        assertFalse(engine().finishRun(true, 0, 0, emptyList())) // egg
+    }
+
+    @Test
+    fun `clothes survive a new egg`() {
+        val e = bloop { clothes = mutableSetOf("capa") }
+        e.newEgg()
+        assertEquals(setOf("capa"), e.state.clothes)
+        assertEquals(Species.EGG, e.state.species)
     }
 
     @Test

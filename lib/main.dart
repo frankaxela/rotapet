@@ -76,11 +76,6 @@ class _PetScreenState extends State<PetScreen> {
   void initState() {
     super.initState();
     _sub = bridge.states.listen((v) {
-      // A new spin bonus (not the one loaded at start-up): celebrate it.
-      if (v.spinBonusAt != null && v.spinBonusAt != view.spinBonusAt && view != PetView.initial) {
-        _emote(Emote.heart);
-        _toast('WIII!');
-      }
       view = v;
     });
     _loop = Timer.periodic(_fps12, (_) => _onFrame());

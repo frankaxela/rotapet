@@ -80,6 +80,12 @@ class MainActivity : FlutterActivity() {
                 "feedMeal" -> engine.feedMeal()
                 "feedSnack" -> engine.feedSnack()
                 "play" -> engine.play(call.argument<Boolean>("won") == true)
+                "runFinished" -> engine.finishRun(
+                    won = call.argument<Boolean>("won") == true,
+                    meals = call.argument<Int>("meals") ?: 0,
+                    snacks = call.argument<Int>("snacks") ?: 0,
+                    clothes = call.argument<List<String>>("clothes") ?: emptyList(),
+                )
                 "lights" -> engine.toggleLights()
                 "medicine" -> engine.medicine()
                 "clean" -> engine.clean()
@@ -166,8 +172,7 @@ class MainActivity : FlutterActivity() {
 
     /**
      * The RG Rotate's hinge reports the screen swivel as keys: F12 goes down when the turn
-     * starts, F9 taps when it clicks into place. Sound for both; finishing a spin can earn
-     * a happy heart (see PetEngine.spin).
+     * starts, F9 taps when it clicks into place. Sound only, no stat change.
      */
     override fun dispatchKeyEvent(event: KeyEvent): Boolean {
         if (event.action == KeyEvent.ACTION_DOWN && event.repeatCount == 0 && ::sfx.isInitialized) {
@@ -218,7 +223,6 @@ class MainActivity : FlutterActivity() {
             main.postDelayed({ sfx.play("land") }, 250)
         }
         engine.tick()
-        if (engine.spin()) store.save(engine.state)
         push()
     }
 
