@@ -1,6 +1,6 @@
 // Pixel-art toolkit: palette, 3x5 font and drawing primitives on a 240x240 grid.
 //
-// The RG Rotate screen is 720x720, so one art pixel = exactly 4x4 screen pixels.
+// The RG Rotate screen is 720x720, so one art pixel = exactly 3x3 screen pixels (720 / 240).
 
 import 'dart:math' as math;
 import 'dart:ui';
@@ -110,6 +110,7 @@ const Map<String, List<String>> kFont = {
   ')': ['10', '01', '01', '01', '10'],
   '&': ['010', '101', '010', '101', '011'],
   '+': ['000', '010', '111', '010', '000'],
+  '=': ['000', '111', '000', '111', '000'],
   '#': ['101', '111', '101', '111', '101'],
   '♪': ['011', '010', '010', '110', '110'],
 };

@@ -199,7 +199,7 @@ class _PetScreenState extends State<PetScreen> {
       bridge.runFinished(out).then((ok) {
         r.accepted = ok;
         // Swivelled away mid-run: the result screen is gone, so say it on the pet screen.
-        if (r.closed) _toast(ok ? 'AVENTURA PERDIDA' : 'NO HA PODIDO', frames: 36);
+        if (r.closed) _toast(!ok ? 'NO HA PODIDO' : out.won ? 'META!' : 'AVENTURA PERDIDA', frames: 36);
       });
     }
     if (r.closed) {

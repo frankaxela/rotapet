@@ -15,7 +15,7 @@ Separately, the whole game moves from a 180×180 to a **240×240** art grid for 
 
 ## Goals
 
-- Rotation 1 starts a run; rotation 0 is the pet screen (kept awake, already done).
+- Opening the device (rotation 0) starts a run; rotation 1 (closed) is the pet screen (kept awake, already done). See Ruling F.
 - Runs: one procedurally generated level, ~2–4 min, puff-flying, original enemies,
   pickups (food, clothes), colourful animation, chiptune SFX.
 - Outcome applied to the pet by the Kotlin engine and saved.
@@ -70,6 +70,8 @@ Chosen by the user: **1**. Options 2 and 3 are kept on record for later.
 - `tools/check_sprites.py --preview` and the icon tool are unaffected (icon has its own grid).
 
 ## Part 2 — runs
+
+> Ruling F (confirmed on the device 2026-12-06): the RG Rotate reports rotation 0 when OPENED (buttons exposed) and 1 when closed — runs start when opened (rotation 0); the pet screen and keep-awake are on the closed position.
 
 ### Flow
 

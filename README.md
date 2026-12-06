@@ -43,6 +43,8 @@ Al **abrir la RG Rotate** (botones a la vista; la pantalla informa rotación 0) 
 aventura de plataformas con un nivel nuevo cada vez. Al **cerrarla** (rotación 1) se vuelve
 a la mascota. Las aventuras se juegan **solo con botones**: la pantalla táctil no hace nada.
 
+Tras confirmar un resultado, cierra y vuelve a abrir la consola para empezar otra aventura.
+
 | Botón | En el suelo | En el aire |
 |---|---|---|
 | Izquierda/Derecha | Andar | Moverse |

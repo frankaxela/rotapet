@@ -24,7 +24,8 @@ const double kFallMax = 11;
 const double kPuffGravity = 0.5;
 const double kPuffFallMax = 2.5;
 
-/// Each flap sets vy to this (up). With [kPuffGravity] one flap rises ~14 px,
+/// Each flap sets vy to this (up) unless the pet already rises faster (a flap
+/// never slows an ascent). With [kPuffGravity] one flap rises ~14 px,
 /// so you tap A repeatedly to climb: slow, deliberate, unlimited.
 const double kFlapVy = -3.5;
 
@@ -102,7 +103,7 @@ List<PetEvent> stepPet(RunPet p, RunInput i, Level l) {
       events.add(PetEvent.jumped);
     } else if (!p.onGround) {
       p.puffed = true;
-      p.vy = kFlapVy;
+      p.vy = min(p.vy, kFlapVy); // a flap never slows an ascent
       events.add(PetEvent.flapped);
     }
   } else if (i.bPressed && p.puffed) {
@@ -114,7 +115,10 @@ List<PetEvent> stepPet(RunPet p, RunInput i, Level l) {
   _moveY(p, l);
 
   // Gravity after moving, so the jump apex is the sum of the speeds.
-  p.vy = min(p.vy + (p.puffed ? kPuffGravity : kGravity),
+  // Puffed gravity only once the rise is no faster than a flap; a faster
+  // (jump) ascent keeps the normal gravity so it is never stretched.
+  final light = p.puffed && p.vy >= kFlapVy;
+  p.vy = min(p.vy + (light ? kPuffGravity : kGravity),
       p.puffed ? kPuffFallMax : kFallMax);
 
   if (p.onGround) {

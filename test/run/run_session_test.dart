@@ -149,10 +149,28 @@ void main() {
     s.confirm();
     expect(s.closed, isFalse);
     _win(s);
+    for (var i = 0; i < kResultLockFrames; i++) {
+      s.tick(RunInput());
+    }
     s.confirm();
     expect(s.closed, isTrue);
     final r = _session(canPlay: false)..confirm();
     expect(r.closed, isTrue);
+  });
+
+  test('confirm right after the end is ignored; after kResultLockFrames ticks it closes', () {
+    final s = _playing();
+    _win(s);
+    s.confirm();
+    expect(s.closed, isFalse);
+    for (var i = 0; i < kResultLockFrames - 1; i++) {
+      s.tick(RunInput());
+    }
+    s.confirm();
+    expect(s.closed, isFalse);
+    s.tick(RunInput());
+    s.confirm();
+    expect(s.closed, isTrue);
   });
 
   test('the accepted answer is remembered for the result screen', () {

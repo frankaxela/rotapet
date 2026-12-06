@@ -31,7 +31,7 @@ class PetView {
         musicArtist = m['musicArtist'] as String?,
         musicAccess = m['musicAccess'] as bool? ?? false,
         clothes = ((m['clothes'] as List?) ?? const []).whereType<String>().toList(),
-        screenRotation = _i(m['screenRotation']);
+        screenRotation = _i(m['screenRotation'], -1);
 
   static int _i(Object? v, [int fallback = 0]) => (v as num?)?.toInt() ?? fallback;
 
@@ -74,7 +74,7 @@ class PetView {
   /// Clothing ids the pet owns (see Kotlin `Clothes.ALL`).
   final List<String> clothes;
 
-  /// Display rotation (0..3). On the RG Rotate 0 = opened (run screen, see
+  /// Display rotation (0..3, -1 = unknown). On the RG Rotate 0 = opened (run screen, see
   /// `kRunRotation`), 1 = closed (pet screen).
   final int screenRotation;
 
@@ -101,6 +101,13 @@ class PetBridge {
       });
 
   /// Sends an action; returns whether the pet accepted it.
-  Future<bool> send(String method, [Map<String, Object?>? args]) async =>
-      await _commands.invokeMethod<bool>(method, args) ?? false;
+  Future<bool> send(String method, [Map<String, Object?>? args]) async {
+    try {
+      return await _commands.invokeMethod<bool>(method, args) ?? false;
+    } on PlatformException {
+      return false;
+    } on MissingPluginException {
+      return false;
+    }
+  }
 }

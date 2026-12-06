@@ -10,6 +10,10 @@ import 'run_game.dart';
 /// the device), so a run lives at 0 and the pet screen at 1.
 const int kRunRotation = 0;
 
+/// Frames (30 fps) the result screen ignores A after the game ends, so a
+/// button-mashing player doesn't skip it by accident.
+const int kResultLockFrames = 20;
+
 /// Why the pet can't go on a run (most final first), or null if it can.
 String? runRefusal(
     {required bool dead,
@@ -49,6 +53,7 @@ class RunSession {
   bool _paused = false;
   RunResult? _outcome;
   bool _outcomeTaken = false;
+  int _sinceEnd = 0;
 
   /// What Kotlin answered to `runFinished` (null until it answers): false
   /// means the pet couldn't take the result (`NO HA PODIDO`).
@@ -98,11 +103,12 @@ class RunSession {
 
   /// A on the result screen or the refusal panel: back to the pet screen.
   void confirm() {
-    if (!active) _closed = true;
+    if (game == null || (!active && _sinceEnd >= kResultLockFrames)) _closed = true;
   }
 
   /// One 30 fps frame. Returns the sounds to play.
   List<RunSfx> tick(RunInput input) {
+    if (!_closed && game != null && !active && _outcome != null) _sinceEnd++;
     if (!active || _paused) return const [];
     final g = game!;
     final sfx = g.update(input);

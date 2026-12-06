@@ -54,6 +54,32 @@ void main() {
     expect(p.vy, lessThan(0));
   });
 
+  test('jump then flap on the next frame peaks at least as high as a plain jump', () {
+    final l = _flat();
+    final p = RunPet.spawn(l);
+    _idle(p, l, 3);
+    final y0 = p.y;
+    stepPet(p, RunInput(aPressed: true), l);
+    stepPet(p, RunInput(aPressed: true), l); // flap right after the jump
+    var minY = p.y;
+    for (var i = 0; i < 60; i++) {
+      stepPet(p, RunInput(), l);
+      if (p.y < minY) minY = p.y;
+    }
+    expect(y0 - minY, greaterThanOrEqualTo(kJumpPx - 2));
+  });
+
+  test('a flap past the apex sets vy to kFlapVy', () {
+    final l = _flat();
+    final p = RunPet.spawn(l);
+    _idle(p, l, 3);
+    stepPet(p, RunInput(aPressed: true), l);
+    _idle(p, l, 8);
+    expect(p.vy, greaterThan(0));
+    stepPet(p, RunInput(aPressed: true), l);
+    expect(p.vy, closeTo(kFlapVy + kPuffGravity, 1e-9));
+  });
+
   test('puffed falls slower than normal', () {
     final l = _flat();
     double terminal(bool puffed) {
