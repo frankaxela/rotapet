@@ -7,6 +7,7 @@ import 'dart:ui' as dartui;
 import 'package:flutter/material.dart';
 
 import 'bridge.dart';
+import 'daytime.dart';
 import 'pixel.dart';
 import 'sprites.dart';
 
@@ -88,9 +89,25 @@ class ScenePainter extends CustomPainter {
 
   static final Map<String, dartui.Picture> _bgCache = {};
 
-  bool get _night {
-    final h = DateTime.now().hour;
-    return h >= 20 || h < 7;
+  DayPhase get _phase => phaseAt(DateTime.now().hour);
+
+  bool get _night => _phase == DayPhase.night;
+
+  /// Sky colours (top, middle, horizon) for the non-day phases.
+  static List<Color> _skyBands(DayPhase ph) => switch (ph) {
+        DayPhase.sunrise => const [P.dawn1, P.dawn2, P.dawn3],
+        DayPhase.sunset => const [P.dusk1, P.dusk2, P.dusk3],
+        DayPhase.night => const [P.navy, P.navy, P.navy],
+        DayPhase.day => const [P.sky, P.cyan, P.paleCyan],
+      };
+
+  /// Three horizontal sky bands inside a window pane.
+  void _paneSky(Px p, int x, int y, int w, int h, DayPhase ph) {
+    final c = _skyBands(ph);
+    final b = h ~/ 3;
+    p.rect(x, y, w, b, c[0]);
+    p.rect(x, y + b, w, b, c[1]);
+    p.rect(x, y + 2 * b, w, h - 2 * b, c[2]);
   }
 
   // ── paint ───────────────────────────────────────────────────────────────
@@ -104,7 +121,7 @@ class ScenePainter extends CustomPainter {
     canvas.clipRect(Rect.fromLTWH(0, 0, kGrid.toDouble(), kGrid.toDouble()));
     final p = Px(canvas);
 
-    canvas.drawPicture(_background(v.place, _night));
+    canvas.drawPicture(_background(v.place, _phase));
     _sceneLife(p);
     _poops(p);
     _pet(p);
@@ -136,22 +153,26 @@ class ScenePainter extends CustomPainter {
 
   // ── backgrounds (cached per place + day/night) ──────────────────────────
 
-  dartui.Picture _background(String place, bool night) =>
-      _bgCache.putIfAbsent('$place-$night', () {
+  dartui.Picture _background(String place, DayPhase phase) =>
+      _bgCache.putIfAbsent('$place-${phase.name}', () {
         final rec = dartui.PictureRecorder();
         final p = Px(Canvas(rec));
         switch (place) {
           case 'home':
-            _home(p, night);
+            _home(p, phase);
           case 'cafe':
-            _cafe(p, night);
+            _cafe(p, phase);
           default:
-            night ? _street(p) : _park(p);
+            phase == DayPhase.night ? _street(p) : _park(p, phase);
+        }
+        if (phase == DayPhase.sunrise || phase == DayPhase.sunset) {
+          p.rect(0, sceneTop, kGrid, sceneBottom - sceneTop,
+              phase == DayPhase.sunrise ? P.dawnTint : P.duskTint);
         }
         return rec.endRecording();
       });
 
-  void _home(Px p, bool night) {
+  void _home(Px p, DayPhase phase) {
     p.rect(0, sceneTop, kGrid, _floorY - sceneTop, P.wall);
     for (var x = 0; x < kGrid; x += 16) {
       p.rect(x, sceneTop, 5, _floorY - sceneTop, P.wallStripe);
@@ -167,16 +188,23 @@ class ScenePainter extends CustomPainter {
 
     // window
     p.rect(20, 46, 64, 52, P.white);
-    p.rect(24, 50, 56, 44, night ? P.navy : P.sky);
-    if (night) {
-      p.circle(64, 66, 7, P.moon);
-      for (final (x, y) in const [(30, 58), (40, 80), (53, 56), (72, 88)]) {
-        p.px(x, y, P.white);
-      }
-    } else {
-      p.circle(63, 65, 8, P.yellow);
-      p.rect(27, 80, 21, 5, P.white);
-      p.rect(31, 76, 12, 4, P.white);
+    switch (phase) {
+      case DayPhase.night:
+        p.rect(24, 50, 56, 44, P.navy);
+        p.circle(64, 66, 7, P.moon); // stars twinkle in _sceneLife
+      case DayPhase.day:
+        p.rect(24, 50, 56, 44, P.sky);
+        p.circle(63, 65, 8, P.yellow);
+        p.rect(27, 80, 21, 5, P.white);
+        p.rect(31, 76, 12, 4, P.white);
+      case DayPhase.sunrise:
+        _paneSky(p, 24, 50, 56, 44, phase);
+        p.circle(36, 86, 7, P.yellow); // low sun on the left
+        p.rect(24, 88, 56, 6, P.dawn3);
+      case DayPhase.sunset:
+        _paneSky(p, 24, 50, 56, 44, phase);
+        p.circle(68, 86, 7, P.yellow); // low sun on the right
+        p.rect(24, 88, 56, 6, P.dusk3);
     }
     p.rect(50, 50, 3, 44, P.white);
     p.rect(24, 72, 56, 3, P.white);
@@ -211,7 +239,9 @@ class ScenePainter extends CustomPainter {
     p.ellipse(120, 189, 45, 5, P.magenta);
   }
 
-  void _cafe(Px p, bool night) {
+  void _cafe(Px p, DayPhase phase) {
+    final night = phase == DayPhase.night;
+    final dusk = phase == DayPhase.sunset;
     p.rect(0, sceneTop, kGrid, _floorY - sceneTop, P.brick);
     for (var row = 0; row < 18; row++) {
       final y = sceneTop + row * 8;
@@ -223,12 +253,17 @@ class ScenePainter extends CustomPainter {
 
     // big window onto the street
     p.rect(11, 45, 98, 64, P.darkBrown);
-    p.rect(15, 49, 90, 56, night ? P.navy : P.paleCyan);
+    if (phase == DayPhase.day) {
+      p.rect(15, 49, 90, 56, P.paleCyan);
+    } else {
+      _paneSky(p, 15, 49, 90, 56, phase);
+      if (!night) p.circle(dusk ? 88 : 26, 70, 6, P.yellow); // low sun
+    }
     for (final (x, w, h) in const [(15, 19, 29), (36, 13, 40), (52, 21, 24), (76, 16, 35), (93, 12, 19)]) {
-      p.rect(x, 105 - h, w, h, night ? P.slate : P.silver);
+      p.rect(x, 105 - h, w, h, night ? P.slate : (phase == DayPhase.day ? P.silver : P.gray));
       for (var wy = 105 - h + 4; wy < 101; wy += 7) {
         for (var wx = x + 3; wx < x + w - 3; wx += 5) {
-          p.rect(wx, wy, 2, 3, night ? P.yellow : P.white);
+          p.rect(wx, wy, 2, 3, night || dusk ? P.yellow : P.white);
         }
       }
     }
@@ -265,15 +300,24 @@ class ScenePainter extends CustomPainter {
     p.px(203, 158, P.red);
   }
 
-  void _park(Px p) {
-    p.rect(0, sceneTop, kGrid, 40, P.sky);
-    p.rect(0, 66, kGrid, 40, P.cyan);
-    p.rect(0, 106, kGrid, 32, P.paleCyan);
-    p.circle(200, 53, 12, P.yellow);
+  void _park(Px p, DayPhase phase) {
+    final sky = _skyBands(phase);
+    p.rect(0, sceneTop, kGrid, 40, sky[0]);
+    p.rect(0, 66, kGrid, 40, sky[1]);
+    p.rect(0, 106, kGrid, 32, sky[2]);
+    switch (phase) {
+      case DayPhase.sunrise:
+        p.circle(60, 124, 12, P.yellow); // rising behind the hills
+      case DayPhase.sunset:
+        p.circle(185, 124, 12, P.yellow); // sinking behind the hills
+      default:
+        p.circle(200, 53, 12, P.yellow);
+    }
     for (final (x, y) in const [(40, 48), (128, 64)]) {
-      p.circle(x, y, 7, P.white);
-      p.circle(x + 11, y - 3, 8, P.white);
-      p.circle(x + 21, y, 7, P.white);
+      final c = phase == DayPhase.day ? P.white : (phase == DayPhase.sunrise ? P.dawn3 : P.dusk2);
+      p.circle(x, y, 7, c);
+      p.circle(x + 11, y - 3, 8, c);
+      p.circle(x + 21, y, 7, c);
     }
     // hills
     p.ellipse(53, 138, 80, 18, P.teal);
@@ -350,6 +394,20 @@ class ScenePainter extends CustomPainter {
 
   /// Small animated touches on top of the cached background.
   void _sceneLife(Px p) {
+    // window stars (home / cafe): gentle twinkle at night, a few at dusk
+    if (v.place == 'home' || v.place == 'cafe') {
+      final ph = _phase;
+      if (ph == DayPhase.night || ph == DayPhase.sunset) {
+        final stars = v.place == 'home'
+            ? const [(30, 58), (40, 80), (53, 56), (72, 88), (36, 54), (76, 60)]
+            : const [(20, 53), (33, 60), (47, 54), (68, 52), (82, 58), (98, 53)];
+        final n = ph == DayPhase.night ? stars.length : 3;
+        for (var i = 0; i < n; i++) {
+          final (x, y) = stars[i];
+          if ((frame ~/ 4 + i * 3) % 7 != 0) p.px(x, y, P.white);
+        }
+      }
+    }
     if (v.place == 'outside' && _night) {
       for (var i = 0; i < 24; i++) {
         final sx = (i * 61) % kGrid;

@@ -34,6 +34,15 @@ class P {
   static const paleCyan = Color(0xFFB8F4F8);
   static const paleYellow = Color(0xFFFFE9A8);
   static const moon = Color(0xFFEDEAD5);
+  // sunrise / sunset sky bands (top, middle, horizon) and scene tints
+  static const dawn1 = Color(0xFFE58FB0);
+  static const dawn2 = Color(0xFFFFA97A);
+  static const dawn3 = Color(0xFFFFD29A);
+  static const dusk1 = Color(0xFF5D3A7A);
+  static const dusk2 = Color(0xFFB5517A);
+  static const dusk3 = Color(0xFFEF7D57);
+  static const dawnTint = Color(0x26FFB070);
+  static const duskTint = Color(0x30FF7A40);
   static const wall = Color(0xFFF6E3C8);
   static const wallStripe = Color(0xFFF0D3AE);
   static const brick = Color(0xFF9C4A3A);
