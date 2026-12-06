@@ -27,7 +27,7 @@ enum class Species(
     val lifespanDays: Int,
 ) {
     EGG("egg", Stage.EGG, 0, 0, 0, 0, 0, 0),
-    PIXI("pixi", Stage.BABY, 5, 5, 25, 0, 0, 0),
+    PIXI("pixi", Stage.BABY, 5, 5, 25, 20, 8, 0),
     BLOOP("bloop", Stage.CHILD, 45, 40, 180, 20, 9, 0),
     NOVA("nova", Stage.TEEN, 60, 55, 150, 21, 9, 0),
     SMOG("smog", Stage.TEEN, 45, 40, 120, 21, 9, 0),
@@ -39,9 +39,9 @@ enum class Species(
     ROCA("roca", Stage.ADULT, 35, 30, 100, 20, 9, 6),
     NEBULA("nebula", Stage.SECRET, 90, 90, 200, 23, 10, 20);
 
-    /** Babies never sleep; everybody else sleeps between sleepHour and wakeHour. */
+    /** Eggs never sleep; everybody else sleeps between sleepHour and wakeHour. */
     fun isSleepTime(hour: Int): Boolean = when {
-        stage == Stage.EGG || stage == Stage.BABY -> false
+        stage == Stage.EGG -> false
         sleepHour > wakeHour -> hour >= sleepHour || hour < wakeHour
         else -> hour in sleepHour until wakeHour
     }

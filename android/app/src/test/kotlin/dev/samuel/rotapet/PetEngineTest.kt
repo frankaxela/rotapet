@@ -43,6 +43,17 @@ class PetEngineTest {
     }
 
     @Test
+    fun `pixi sleeps at night`() {
+        assertTrue(Species.PIXI.isSleepTime(21)); assertTrue(Species.PIXI.isSleepTime(3))
+        assertFalse(Species.PIXI.isSleepTime(9)); assertFalse(Species.PIXI.isSleepTime(19))
+    }
+
+    @Test
+    fun `an egg never sleeps`() {
+        assertFalse(Species.EGG.isSleepTime(23))
+    }
+
+    @Test
     fun `hearts drain four times slower than the species table`() {
         val e = engine(PetState.newEgg(start).apply { species = Species.BLOOP }) // 45 / 40 min
         e.advance(1) // first step consumes the initial timers
