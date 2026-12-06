@@ -43,6 +43,7 @@ class PetStore(private val prefs: SharedPreferences) {
             .put("snackTimes", JSONArray(s.snackTimes))
             .put("dead", s.dead)
             .put("diedAt", s.diedAt ?: JSONObject.NULL)
+            .put("lastSpinBonusAt", s.lastSpinBonusAt ?: JSONObject.NULL)
         prefs.edit().putString(KEY, o.toString()).apply()
     }
 
@@ -78,6 +79,7 @@ class PetStore(private val prefs: SharedPreferences) {
             snackTimes = MutableList(snacks.length()) { snacks.getLong(it) },
             dead = o.optBoolean("dead"),
             diedAt = o.longOrNull("diedAt"),
+            lastSpinBonusAt = if (o.has("lastSpinBonusAt")) o.longOrNull("lastSpinBonusAt") else null,
         )
     }
 

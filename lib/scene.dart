@@ -468,10 +468,13 @@ class ScenePainter extends CustomPainter {
 
   void _poops(Px p) {
     for (var i = 0; i < v.poops; i++) {
-      final x = 142 + (i % 2) * 16;
-      final y = 128 - (i ~/ 2) * 14;
-      p.sprite(kPoop, x, y, {'x': P.brown}, scale: 2);
-      if ((frame ~/ 4 + i).isEven) p.px(x + 4, y - 3, P.lime); // stink
+      final x = 140 + (i % 2) * 20;
+      final y = 128 - (i ~/ 2) * 15;
+      p.sprite(kPoop, x, y, {'o': P.ink, 'x': P.brown, 'h': P.wood}, scale: 2);
+      // stink: a little lime wisp wiggling above the tip
+      final wiggle = (frame ~/ 4 + i).isEven ? 0 : 1;
+      p.px(x + 8 + wiggle, y - 3, P.lime);
+      p.px(x + 9 - wiggle, y - 5, P.lime);
     }
   }
 

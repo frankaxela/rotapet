@@ -384,14 +384,15 @@ const kIconColors = [
 
 // ── small props ────────────────────────────────────────────────────────────
 
+/// o = ink outline (keeps it visible on the brown home floor), x = body, h = highlight.
 const kPoop = [
-  '...x...',
-  '..xx...',
-  '.xxxx..',
-  '.xxxxx.',
-  'xxxxxxx',
-  'xxxxxxx',
-  '.......',
+  '....o....',
+  '...oxo...',
+  '..oxhxo..',
+  '..oxxxo..',
+  '.oxhxxxo.',
+  'oxxxxhxxo',
+  'ooooooooo',
 ];
 
 const kSkull = [

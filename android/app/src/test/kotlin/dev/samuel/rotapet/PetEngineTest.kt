@@ -82,6 +82,29 @@ class PetEngineTest {
     }
 
     @Test
+    fun `spinning the screen gives one happy heart with a 30 minute cooldown`() {
+        val e = engine(PetState.newEgg(start).apply { species = Species.BLOOP; happy = 2 })
+        e.advance(1) // first step consumes the initial decay timers (happy 2 → 1)
+        assertEquals(1, e.state.happy)
+        assertTrue(e.spin())
+        assertEquals(2, e.state.happy)
+        e.advance(29)
+        assertFalse(e.spin()) // still cooling down
+        assertEquals(2, e.state.happy)
+        e.advance(1)
+        assertTrue(e.spin())
+        assertEquals(3, e.state.happy)
+    }
+
+    @Test
+    fun `no spin bonus for an egg or a sleeping pet`() {
+        assertFalse(engine().spin()) // egg
+        val sleeping = engine(PetState.newEgg(start).apply { species = Species.BLOOP; asleep = true; happy = 1 })
+        assertFalse(sleeping.spin())
+        assertEquals(1, sleeping.state.happy)
+    }
+
+    @Test
     fun `ignoring an empty hunger meter for 15 minutes is a care mistake`() {
         val e = engine(PetState.newEgg(start).apply { species = Species.BLOOP; hunger = 0; happy = 4 })
         e.advance(14)

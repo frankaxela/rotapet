@@ -44,6 +44,8 @@ data class PetState(
     var snackTimes: MutableList<Long> = mutableListOf(),
     var dead: Boolean = false,
     var diedAt: Long? = null,
+    /** Last time spinning the RG Rotate's screen earned a happy heart (cooldown). */
+    var lastSpinBonusAt: Long? = null,
 ) {
     companion object {
         const val MAX_HEARTS = 4
@@ -293,6 +295,17 @@ class PetEngine(
         return true
     }
 
+    /** The RG Rotate's screen was swivelled: +1 happy heart, once per [SPIN_COOLDOWN_MIN]. */
+    fun spin(): Boolean {
+        if (!canInteract) return false
+        val t = now()
+        val last = s.lastSpinBonusAt
+        if (last != null && t - last < SPIN_COOLDOWN_MIN * MINUTE) return false
+        s.lastSpinBonusAt = t
+        s.happy = min(PetState.MAX_HEARTS, s.happy + 1)
+        return true
+    }
+
     fun toggleLights(): Boolean {
         if (s.dead || s.species == Species.EGG) return false
         s.lightsOn = !s.lightsOn
@@ -351,6 +364,7 @@ class PetEngine(
             "dead" to s.dead,
             "careMistakes" to s.totalCareMistakes,
             "bornAt" to s.bornAt,
+            "spinBonusAt" to s.lastSpinBonusAt,
         )
     }
 
@@ -362,5 +376,8 @@ class PetEngine(
 
         /** Minutes of music per happy heart gained. */
         const val MUSIC_HAPPY_MIN = 20L
+
+        /** Minutes between two screen-spin bonuses. */
+        const val SPIN_COOLDOWN_MIN = 30L
     }
 }

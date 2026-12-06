@@ -27,7 +27,8 @@ class PetView {
         soundOn = m['soundOn'] as bool? ?? true,
         musicTitle = m['musicTitle'] as String?,
         musicArtist = m['musicArtist'] as String?,
-        musicAccess = m['musicAccess'] as bool? ?? false;
+        musicAccess = m['musicAccess'] as bool? ?? false,
+        spinBonusAt = (m['spinBonusAt'] as num?)?.toInt();
 
   static int _i(Object? v, [int fallback = 0]) => (v as num?)?.toInt() ?? fallback;
 
@@ -66,6 +67,9 @@ class PetView {
   final bool musicAccess;
 
   bool get musicPlaying => musicTitle != null;
+
+  /// When spinning the screen last earned a happy heart (epoch ms), or null.
+  final int? spinBonusAt;
 
   bool get isEgg => species == 'egg';
 }

@@ -7,7 +7,14 @@ import android.content.Intent
 import android.content.IntentFilter
 import android.content.pm.PackageManager
 import android.location.LocationManager
+import android.hardware.display.DisplayManager
+import android.os.Handler
+import android.os.Looper
+import android.util.Log
+import android.view.KeyEvent
+import android.view.Surface
 import android.view.View
+import android.view.WindowManager
 import io.flutter.embedding.android.FlutterActivity
 import io.flutter.embedding.engine.FlutterEngine
 import io.flutter.plugin.common.EventChannel
@@ -129,6 +136,9 @@ class MainActivity : FlutterActivity() {
     override fun onStart() {
         super.onStart()
         registerReceiver(locationSwitch, IntentFilter(LocationManager.MODE_CHANGED_ACTION))
+        rotation = display?.rotation ?: -1
+        updateKeepAwake()
+        getSystemService(DisplayManager::class.java).registerDisplayListener(displayListener, main)
         nowPlaying.start()
         if (hasLocation()) {
             placeMonitor.start()
@@ -139,6 +149,7 @@ class MainActivity : FlutterActivity() {
 
     override fun onStop() {
         unregisterReceiver(locationSwitch)
+        getSystemService(DisplayManager::class.java).unregisterDisplayListener(displayListener)
         // nowPlaying keeps listening in the background: music counts while the app is alive
         placeMonitor.stop()
         super.onStop()
@@ -152,6 +163,66 @@ class MainActivity : FlutterActivity() {
             push()
         }
     }
+
+    /**
+     * The RG Rotate's hinge reports the screen swivel as keys: F12 goes down when the turn
+     * starts, F9 taps when it clicks into place. Sound for both; finishing a spin can earn
+     * a happy heart (see PetEngine.spin).
+     */
+    override fun dispatchKeyEvent(event: KeyEvent): Boolean {
+        if (event.action == KeyEvent.ACTION_DOWN && event.repeatCount == 0 && ::sfx.isInitialized) {
+            when (event.keyCode) {
+                KeyEvent.KEYCODE_F12 -> {
+                    spinSoundAt = System.currentTimeMillis()
+                    sfx.play("spin")
+                }
+                KeyEvent.KEYCODE_F9 -> swivelFinished("hinge key")
+            }
+        }
+        return super.dispatchKeyEvent(event)
+    }
+
+    // The firmware may keep the hinge keys to itself, so a display-rotation change also
+    // counts as a finished swivel. Whichever arrives first wins; the other is ignored.
+    private var spinSoundAt = 0L
+    private var lastSwivelAt = 0L
+    private var rotation = -1
+
+    private val displayListener = object : DisplayManager.DisplayListener {
+        override fun onDisplayChanged(displayId: Int) {
+            val r = display?.rotation ?: return
+            if (rotation != -1 && r != rotation) swivelFinished("rotation $rotation→$r")
+            rotation = r
+            updateKeepAwake()
+        }
+        override fun onDisplayAdded(displayId: Int) = Unit
+        override fun onDisplayRemoved(displayId: Int) = Unit
+    }
+
+    /** Rotation 0 (pet screen): never let the display sleep. Other positions: normal timeout. */
+    private fun updateKeepAwake() {
+        if (display?.rotation == Surface.ROTATION_0) {
+            window.addFlags(WindowManager.LayoutParams.FLAG_KEEP_SCREEN_ON)
+        } else {
+            window.clearFlags(WindowManager.LayoutParams.FLAG_KEEP_SCREEN_ON)
+        }
+    }
+
+    private fun swivelFinished(source: String) {
+        val t = System.currentTimeMillis()
+        if (t - lastSwivelAt < 3_000) return
+        lastSwivelAt = t
+        Log.d(TAG, "screen swivel finished ($source)")
+        if (::sfx.isInitialized) {
+            if (t - spinSoundAt > 6_000) sfx.play("spin") // no F12 seen: whoosh now
+            main.postDelayed({ sfx.play("land") }, 250)
+        }
+        engine.tick()
+        if (engine.spin()) store.save(engine.state)
+        push()
+    }
+
+    private val main = Handler(Looper.getMainLooper())
 
     /**
      * Give the FlutterView key focus up front (also in touch mode). Otherwise the first
@@ -200,6 +271,7 @@ class MainActivity : FlutterActivity() {
                 "musicTitle" to nowPlaying.track?.title,
                 "musicArtist" to nowPlaying.track?.artist,
                 "musicAccess" to nowPlaying.hasAccess,
+                "screenRotation" to (display?.rotation ?: 0), // 1 = RG Rotate controls open
                 "place" to place.wire,
                 "placeKnown" to (hasLocation() && locationOn()),
                 "onWifi" to (place != Place.OUTSIDE),
@@ -210,5 +282,6 @@ class MainActivity : FlutterActivity() {
 
     private companion object {
         const val REQ_LOCATION = 42
+        const val TAG = "Rotapet"
     }
 }

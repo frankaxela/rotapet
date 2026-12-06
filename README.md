@@ -61,10 +61,48 @@ Efectos chiptune originales, generados con `python3 tools/make_sounds.py` (escri
 
 ## Spotify
 
-Si Spotify está sonando, arriba aparece "♪ CANCION - ARTISTA" y la mascota baila. Hace
-falta dar a Rotapet **acceso a notificaciones** una vez (Ajustes de Android → Aplicaciones →
-Acceso especial → Acceso a notificaciones), que es lo que Android exige para ver qué
-reproduce otra app.
+Mientras Spotify está sonando, Rotapet muestra la canción arriba, la mascota baila y su
+felicidad sube poco a poco.
+
+| | |
+|---|---|
+| **Rótulo** | Franja oscura arriba de la escena con **"♪ TITULO - ARTISTA"**; se desplaza si no cabe. El texto se adapta a la fuente 3×5 (mayúsculas, sin acentos: Á→A, Ñ→N; caracteres sin glifo se quitan). |
+| **Baile** | Paso a los lados, salto cada dos tiempos, se gira, y notas ♪ rosa/cian/amarillo suben a su alrededor. No baila si es huevo, duerme, ha muerto o estás en el minijuego. |
+| **Felicidad** | **+1 corazón de felicidad por cada 20 minutos** de música (hasta el máximo; no mientras duerme). |
+
+### Cómo funciona
+
+Android da a cada app de música una **sesión multimedia** (la misma que usan la pantalla de
+bloqueo y la barra de notificaciones para mostrar la canción y los botones). Rotapet lee esa
+sesión: no habla con Spotify, no necesita cuenta de Spotify, internet ni claves de API.
+
+- `NowPlaying.kt` pide a `MediaSessionManager` las sesiones activas, se queda con la de
+  `com.spotify.music` y escucha en directo los cambios de canción, play/pausa y cierre.
+  Solo cuenta título + artista **mientras el estado es "reproduciendo"**; en pausa, nada.
+- `MainActivity` añade `musicTitle`, `musicArtist` y `musicAccess` al estado que recibe
+  Flutter, y avisa al motor con `PetEngine.setMusic(true/false)`.
+- `lib/scene.dart` dibuja el rótulo (`_nowPlaying`) y el baile (`_dancing`, `_notes`);
+  `pixelSafe()` en `lib/pixel.dart` limpia el texto.
+
+### Permiso: acceso a notificaciones
+
+Android solo comparte las sesiones multimedia de otras apps con las que tienen **acceso a
+notificaciones**. Para eso la app declara en el manifest un servicio vacío, `MediaListener`.
+Actívalo una vez en *Ajustes de Android → Aplicaciones → Acceso especial → Acceso a
+notificaciones → Rotapet*. El servicio no lee ni guarda notificaciones; solo existe para que
+Android conceda el permiso. Sin él, la app nunca ve la música y todo lo demás funciona igual.
+
+### Detalles
+
+- **Solo cuenta el tiempo que ve en directo.** El motor también simula el tiempo con la app
+  cerrada, pero la música solo cuenta desde el momento en que Rotapet la detecta: si abres
+  la app horas después con una canción sonando, esas horas no suman.
+- **En segundo plano** sigue escuchando mientras Android no cierre la app del todo; si la
+  cierra, ese tiempo no cuenta.
+- **Solo Spotify.** Otros reproductores se ignoran por el filtro `com.spotify.music` de
+  `NowPlaying.kt`; cambiarlo bastaría para aceptar cualquier reproductor.
+- Los tests de `PetEngineTest.kt` cubren la subida cada 20 minutos y que solo cuente el
+  tiempo visto en directo.
 
 ## Tests
 

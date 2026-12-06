@@ -85,6 +85,10 @@ SOUNDS = {
     "bad": square(hz("G4"), 200, f1=hz("C4"), duty=0.25),
     "win": notes(["C5", "E5", "G5", "C6"], 80) + square(hz("C6"), 220, duty=0.25),
     "lose": notes(["G4", "E4"], 140, duty=0.25) + square(hz("C4"), 320, duty=0.25),
+    # RG Rotate screen swivel (played by Kotlin on the hinge keys F12 / F9)
+    "spin": square(hz("C4"), 260, f1=hz("C6"), duty=0.25, decay=False)
+    + square(hz("C6"), 220, f1=hz("G5"), duty=0.25),
+    "land": noise(50, step=6) + rest(20) + notes(["G5", "C6"], 55, duty=0.5),
     # pet events (played by Kotlin when the simulation changes)
     "call": square(hz("A6"), 70, duty=0.5, decay=False) + rest(60) + square(hz("A6"), 70, duty=0.5, decay=False),
     "hatch": noise(90, step=4) + rest(40) + noise(70, step=4) + rest(60) + notes(["C5", "E5", "G5"], 70),
