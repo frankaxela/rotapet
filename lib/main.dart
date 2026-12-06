@@ -294,7 +294,7 @@ class _PetScreenState extends State<PetScreen> {
 
   // ── input ───────────────────────────────────────────────────────────────
 
-  /// Touch: (x, y) in art pixels of the 180x180 grid.
+  /// Touch: (x, y) in art pixels of the 240x240 grid.
   void _onTap(double x, double y) {
     switch (ui.mode) {
       case Mode.main:

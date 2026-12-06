@@ -1,11 +1,11 @@
-// Pixel-art toolkit: palette, 3x5 font and drawing primitives on a 180x180 grid.
+// Pixel-art toolkit: palette, 3x5 font and drawing primitives on a 240x240 grid.
 //
 // The RG Rotate screen is 720x720, so one art pixel = exactly 4x4 screen pixels.
 
 import 'dart:math' as math;
 import 'dart:ui';
 
-const int kGrid = 180;
+const int kGrid = 240;
 
 /// Palette: Sweetie 16 by GrafxKid + a few extras for scenes.
 class P {
