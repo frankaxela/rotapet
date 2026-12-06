@@ -73,6 +73,7 @@ SOUNDS = {
     "move": square(hz("A5"), 28, duty=0.25),
     "ok": notes(["E5", "B5"], 45),
     "back": notes(["B5", "E5"], 45),
+    "hop": square(hz("E5"), 90, f1=hz("E6"), duty=0.25),
     "refuse": square(150, 110, f1=120, duty=0.25, decay=False) + rest(30) + square(120, 120, duty=0.25),
     # care
     "eat": notes(["C5", "G4", "C5", "G4"], 45, duty=0.25, gap=15),

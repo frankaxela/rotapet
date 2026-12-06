@@ -27,6 +27,9 @@ class UiModel {
   int emoteUntil = 0;
   bool confirmNewEgg = false;
 
+  /// Frame when the last scene tap started (hop / egg wobble / extra Z).
+  int hopStart = -1000;
+
   // "left or right" minigame
   int gameRound = 0;
   int gameWins = 0;
@@ -79,6 +82,12 @@ bool inPanel(double x, double y, int h) =>
     x >= _panelX && x < _panelX + _panelW && y >= _panelTop && y < _panelTop + h;
 
 bool inScene(double y) => y >= sceneTop && y < sceneBottom;
+
+/// Length of the tap hop in 12 fps frames (~0.5 s).
+const hopFrames = 6;
+
+/// Vertical offset (art px, <= 0) of the tap hop [f] frames after it started.
+int hopOffset(int f) => f <= 0 || f >= hopFrames ? 0 : -(64 * f * (hopFrames - f)) ~/ 36;
 
 class ScenePainter extends CustomPainter {
   ScenePainter(this.v, this.ui, this.frame);
@@ -471,13 +480,25 @@ class ScenePainter extends CustomPainter {
             ? ((frame ~/ 3).isOdd ? -4 : 0) // hop on every other beat
             : (!v.asleep && (frame ~/ 3).isEven ? 1 : 0);
     final blink = frame % 60 < 2;
+    final since = frame - ui.hopStart;
+    final hop = v.isEgg || v.asleep ? 0 : hopOffset(since);
+    // The egg wobbles sideways instead of hopping.
+    final wobble = v.isEgg && since >= 0 && since < hopFrames ? const [-2, 2, -2, 2, -1, 1][since] : 0;
 
     p.ellipse(x + 24, petGroundY + 49, 20, 3, P.shadow);
-    p.sprite(art.rows, x + (v.isEgg ? bob : 0), petGroundY + (v.isEgg ? 0 : bob),
+    p.sprite(art.rows, x + (v.isEgg ? bob + wobble : 0), petGroundY + (v.isEgg ? 0 : bob) + hop,
         art.palette(eyesClosed: v.asleep || blink),
         scale: 3, flipX: flip);
 
     if (v.asleep && v.lightsOn) _zzz(p, x + 44, petGroundY);
+    if (v.asleep && since >= 0 && since < 12) p.text('Z', x + 40, petGroundY - 2 - since * 2, [P.white], scale: 2);
+    // dust puff where the pet lands
+    if (since >= hopFrames && since < hopFrames + 3 && !v.isEgg && !v.asleep) {
+      final d = since - hopFrames;
+      for (final s in const [-1, 1]) {
+        p.rect(x + 24 + s * (12 + d * 3) - 1, petGroundY + 47 - d, 3, 3, P.white);
+      }
+    }
     if (_dancing) _notes(p, x);
     if (v.sick && (frame ~/ 6).isEven) {
       p.sprite(kSkull, x + 46, petGroundY - 6, {'x': P.white}, scale: 2);

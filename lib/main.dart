@@ -294,6 +294,13 @@ class _PetScreenState extends State<PetScreen> {
 
   // ── input ───────────────────────────────────────────────────────────────
 
+  /// Tap on the scene: the pet hops (egg wobbles, sleeper gets an extra Z). Visual only.
+  void _poke() {
+    if (frame - ui.hopStart < hopFrames) return; // already hopping
+    ui.hopStart = frame;
+    if (!view.isEgg && !view.asleep) _sfx('hop');
+  }
+
   /// Touch: (x, y) in art pixels of the 240x240 grid.
   void _onTap(double x, double y) {
     switch (ui.mode) {
@@ -304,6 +311,8 @@ class _PetScreenState extends State<PetScreen> {
           _activate();
         } else if (view.dead) {
           bridge.send('newEgg');
+        } else if (inScene(y)) {
+          _poke();
         }
       case Mode.food:
         final r = rowAt(foodRowsY, x, y);

@@ -43,7 +43,7 @@ class Sfx(context: Context, private val prefs: SharedPreferences) {
         val NAMES = listOf(
             "move", "ok", "back", "refuse", "eat", "clean", "medicine", "lights", "scold",
             "good", "bad", "win", "lose", "call", "hatch", "evolve", "sick", "death",
-            "spin", "land",
+            "spin", "land", "hop",
         )
 
         /** The one sound for what changed between two snapshots (most important first). */
