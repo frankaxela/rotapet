@@ -144,6 +144,7 @@ class MainActivity : FlutterActivity() {
         registerReceiver(locationSwitch, IntentFilter(LocationManager.MODE_CHANGED_ACTION))
         rotation = display?.rotation ?: -1
         updateKeepAwake()
+        push() // the screen may have swivelled while we were stopped: tell Flutter
         getSystemService(DisplayManager::class.java).registerDisplayListener(displayListener, main)
         nowPlaying.start()
         if (hasLocation()) {
@@ -196,23 +197,30 @@ class MainActivity : FlutterActivity() {
     private val displayListener = object : DisplayManager.DisplayListener {
         override fun onDisplayChanged(displayId: Int) {
             val r = display?.rotation ?: return
-            if (rotation != -1 && r != rotation) swivelFinished("rotation $rotation→$r")
-            rotation = r
             updateKeepAwake()
+            if (r == rotation) return
+            val before = rotation
+            rotation = r
+            if (before != -1) swivelFinished("rotation $before→$r")
+            // Always deliver the new rotation (it switches the run screen), even when the
+            // swivel sound is still inside its debounce.
+            engine.tick()
+            push()
         }
         override fun onDisplayAdded(displayId: Int) = Unit
         override fun onDisplayRemoved(displayId: Int) = Unit
     }
 
-    /** Rotation 0 (pet screen): never let the display sleep. Other positions: normal timeout. */
+    /** Pet screen (closed): never let the display sleep. Opened (a run): normal timeout. */
     private fun updateKeepAwake() {
-        if (display?.rotation == Surface.ROTATION_0) {
+        if (display?.rotation == PET_ROTATION) {
             window.addFlags(WindowManager.LayoutParams.FLAG_KEEP_SCREEN_ON)
         } else {
             window.clearFlags(WindowManager.LayoutParams.FLAG_KEEP_SCREEN_ON)
         }
     }
 
+    /** Swivel sounds, debounced (hinge key and rotation change both report one swivel). */
     private fun swivelFinished(source: String) {
         val t = System.currentTimeMillis()
         if (t - lastSwivelAt < 3_000) return
@@ -222,8 +230,6 @@ class MainActivity : FlutterActivity() {
             if (t - spinSoundAt > 6_000) sfx.play("spin") // no F12 seen: whoosh now
             main.postDelayed({ sfx.play("land") }, 250)
         }
-        engine.tick()
-        push()
     }
 
     private val main = Handler(Looper.getMainLooper())
@@ -275,7 +281,7 @@ class MainActivity : FlutterActivity() {
                 "musicTitle" to nowPlaying.track?.title,
                 "musicArtist" to nowPlaying.track?.artist,
                 "musicAccess" to nowPlaying.hasAccess,
-                "screenRotation" to (display?.rotation ?: 0), // 1 = RG Rotate controls open
+                "screenRotation" to (display?.rotation ?: PET_ROTATION), // 0 = opened (run), 1 = closed (pet)
                 "place" to place.wire,
                 "placeKnown" to (hasLocation() && locationOn()),
                 "onWifi" to (place != Place.OUTSIDE),
@@ -286,6 +292,12 @@ class MainActivity : FlutterActivity() {
 
     private companion object {
         const val REQ_LOCATION = 42
+
+        /**
+         * The RG Rotate reports display rotation 1 when closed (pet screen) and 0 when
+         * opened with the buttons exposed (run screen; Flutter's `kRunRotation`).
+         */
+        const val PET_ROTATION = Surface.ROTATION_90
         const val TAG = "Rotapet"
     }
 }

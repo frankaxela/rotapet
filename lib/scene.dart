@@ -9,6 +9,7 @@ import 'package:flutter/material.dart';
 import 'bridge.dart';
 import 'daytime.dart';
 import 'pixel.dart';
+import 'run/level.dart' show kClothesIds;
 import 'sprites.dart';
 
 enum Mode { main, food, status, game, settings }
@@ -89,6 +90,14 @@ const hopFrames = 6;
 /// Vertical offset (art px, <= 0) of the tap hop [f] frames after it started.
 int hopOffset(int f) => f <= 0 || f >= hopFrames ? 0 : -(64 * f * (hopFrames - f)) ~/ 36;
 
+/// Sky colours (top, middle, horizon) per phase; shared with the run backdrop.
+List<Color> skyBands(DayPhase ph) => switch (ph) {
+      DayPhase.sunrise => const [P.dawn1, P.dawn2, P.dawn3],
+      DayPhase.sunset => const [P.dusk1, P.dusk2, P.dusk3],
+      DayPhase.night => const [P.navy, P.navy, P.navy],
+      DayPhase.day => const [P.sky, P.cyan, P.paleCyan],
+    };
+
 class ScenePainter extends CustomPainter {
   ScenePainter(this.v, this.ui, this.frame);
 
@@ -102,17 +111,9 @@ class ScenePainter extends CustomPainter {
 
   bool get _night => _phase == DayPhase.night;
 
-  /// Sky colours (top, middle, horizon) for the non-day phases.
-  static List<Color> _skyBands(DayPhase ph) => switch (ph) {
-        DayPhase.sunrise => const [P.dawn1, P.dawn2, P.dawn3],
-        DayPhase.sunset => const [P.dusk1, P.dusk2, P.dusk3],
-        DayPhase.night => const [P.navy, P.navy, P.navy],
-        DayPhase.day => const [P.sky, P.cyan, P.paleCyan],
-      };
-
   /// Three horizontal sky bands inside a window pane.
   void _paneSky(Px p, int x, int y, int w, int h, DayPhase ph) {
-    final c = _skyBands(ph);
+    final c = skyBands(ph);
     final b = h ~/ 3;
     p.rect(x, y, w, b, c[0]);
     p.rect(x, y + b, w, b, c[1]);
@@ -310,7 +311,7 @@ class ScenePainter extends CustomPainter {
   }
 
   void _park(Px p, DayPhase phase) {
-    final sky = _skyBands(phase);
+    final sky = skyBands(phase);
     p.rect(0, sceneTop, kGrid, 40, sky[0]);
     p.rect(0, 66, kGrid, 40, sky[1]);
     p.rect(0, 106, kGrid, 32, sky[2]);
@@ -692,10 +693,11 @@ class ScenePainter extends CustomPainter {
           'cafe' => 'CAFETERIA',
           _ => 'FUERA',
         };
-        p.textCentered('LUGAR: $where', 80, [P.yellow], scale: 1);
-        p.textCentered(v.onWifi ? 'CON WIFI' : 'SIN WIFI', 94, [P.silver]);
-        p.textCentered('CASAS GUARDADAS: ${v.homeCount}', 108, [P.silver]);
-        if (!v.placeKnown) p.textCentered('ACTIVA LA UBICACION', 122, [P.red]);
+        p.textCentered('LUGAR: $where', 78, [P.yellow], scale: 1);
+        p.textCentered(v.onWifi ? 'CON WIFI' : 'SIN WIFI', 90, [P.silver]);
+        p.textCentered('CASAS GUARDADAS: ${v.homeCount}', 102, [P.silver]);
+        p.textCentered('ROPA: ${v.clothes.length}/${kClothesIds.length}', 114, [P.pink]);
+        if (!v.placeKnown) p.textCentered('ACTIVA LA UBICACION', 126, [P.red]);
     }
     p.textCentered('${page + 1}/${UiModel.statusPages}   A SIGUIENTE  B SALIR', 142, [P.gray]);
   }

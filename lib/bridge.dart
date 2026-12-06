@@ -2,6 +2,8 @@
 
 import 'package:flutter/services.dart';
 
+import 'run/run_game.dart';
+
 /// Read-only snapshot of the pet + where the RG Rotate is.
 class PetView {
   PetView(Map<Object?, Object?> m)
@@ -28,7 +30,8 @@ class PetView {
         musicTitle = m['musicTitle'] as String?,
         musicArtist = m['musicArtist'] as String?,
         musicAccess = m['musicAccess'] as bool? ?? false,
-        clothes = ((m['clothes'] as List?) ?? const []).whereType<String>().toList();
+        clothes = ((m['clothes'] as List?) ?? const []).whereType<String>().toList(),
+        screenRotation = _i(m['screenRotation']);
 
   static int _i(Object? v, [int fallback = 0]) => (v as num?)?.toInt() ?? fallback;
 
@@ -71,6 +74,10 @@ class PetView {
   /// Clothing ids the pet owns (see Kotlin `Clothes.ALL`).
   final List<String> clothes;
 
+  /// Display rotation (0..3). On the RG Rotate 0 = opened (run screen, see
+  /// `kRunRotation`), 1 = closed (pet screen).
+  final int screenRotation;
+
   bool get isEgg => species == 'egg';
 }
 
@@ -84,6 +91,14 @@ class PetBridge {
 
   /// Plays a sound effect (`res/raw/sfx_NAME.wav`); fire-and-forget.
   void sfx(String name) => _commands.invokeMethod<bool>('sfx', {'name': name});
+
+  /// Reports a finished run; false = refused (the pet can't take it now).
+  Future<bool> runFinished(RunResult r) => send('runFinished', {
+        'won': r.won,
+        'meals': r.meals,
+        'snacks': r.snacks,
+        'clothes': r.clothes,
+      });
 
   /// Sends an action; returns whether the pet accepted it.
   Future<bool> send(String method, [Map<String, Object?>? args]) async =>

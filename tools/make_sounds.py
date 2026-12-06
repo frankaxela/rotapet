@@ -96,6 +96,15 @@ SOUNDS = {
     "evolve": square(220, 650, f1=1320, duty=0.25, decay=False) + notes(["C6", "G6", "C7"], 70),
     "sick": (square(hz("E4"), 120, duty=0.25) + square(hz("Eb4"), 120, duty=0.25)) * 2,
     "death": notes(["G4", "Eb4", "C4"], 260, duty=0.5, gap=40) + square(hz("C3"), 700, duty=0.5),
+    # runs (played by Flutter; keep them last: noise() shares one seeded generator)
+    "jump": square(hz("C5"), 80, f1=hz("C6"), duty=0.5),
+    "puff": square(hz("G4"), 60, f1=hz("D5"), duty=0.125) + noise(40, step=3),
+    "shot": noise(90, step=2) + square(hz("A5"), 50, f1=hz("A4"), duty=0.25),
+    "hit": square(hz("E4"), 70, f1=hz("Bb3"), duty=0.5) + noise(80, step=8),
+    "pickup": notes(["E6", "B6"], 40, duty=0.25),
+    "defeat": noise(60, step=5) + notes(["C6", "G6"], 40, duty=0.25),
+    "clear": notes(["C5", "E5", "G5", "C6", "E6", "G6"], 65, duty=0.5) + square(hz("C7"), 260, duty=0.25),
+    "fail": notes(["E5", "C5", "A4"], 110, duty=0.25) + square(hz("F4"), 300, f1=hz("C4"), duty=0.25),
 }
 
 

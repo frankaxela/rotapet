@@ -411,3 +411,309 @@ const kHeart = [
   '.xxx.',
   '..x..',
 ];
+
+// ── run art (all original) ──────────────────────────────────────────────────
+//
+// Shared palette for every run sprite below (enemies 12x12, items 10x10, star 9x9).
+
+const Map<String, Color> kRunPal = {
+  'k': P.ink, 'w': P.white, 'r': P.red, 'o': P.orange, 'y': P.yellow,
+  'l': P.lime, 'g': P.green, 't': P.teal, 'b': P.blue, 's': P.sky, 'c': P.cyan,
+  'v': P.silver, 'z': P.slate, 'p': P.pink, 'm': P.magenta, 'u': P.purple,
+  'h': P.brown, 'd': P.darkBrown,
+};
+
+/// Gotita, a water drop that patrols platforms (walk / squish).
+const _gotita0 = [
+  '.....kk.....',
+  '....kcsk....',
+  '...kcsssk...',
+  '...kcsssk...',
+  '..kcsssssk..',
+  '.kcsssssssk.',
+  '.kcskssksbk.',
+  '.kcskssksbk.',
+  '.kssssssbbk.',
+  '.kssskksbbk.',
+  '..kbbbbbbk..',
+  '...kkkkkk...',
+];
+const _gotita1 = [
+  '............',
+  '.....kk.....',
+  '....kcsk....',
+  '...kcsssk...',
+  '..kcsssssk..',
+  '.kcsssssssk.',
+  'kcsksssskssk',
+  'kcsksssskbbk',
+  'ksssskksssbk',
+  'kssssssssbbk',
+  '.kbbbbbbbbk.',
+  '..kkkkkkkk..',
+];
+
+/// Saltin, a springy bean that hops toward the pet (crouch / airborne).
+const _saltin0 = [
+  '............',
+  '............',
+  '....kkkk....',
+  '..kkyyyykk..',
+  '.kyyoooooyk.',
+  '.kowkowkook.',
+  '.kookookook.',
+  '.kopookoopk.',
+  '..kooooook..',
+  '...kkkkkk...',
+  '..krk..krk..',
+  '.krrk..krrk.',
+];
+const _saltin1 = [
+  '....kkkk....',
+  '..kkyyyykk..',
+  '.kyyoooooyk.',
+  '.kowkowkook.',
+  '.kookookook.',
+  '.kopookoopk.',
+  '..kooooook..',
+  '...kkkkkk...',
+  '...kr..rk...',
+  '...kr..rk...',
+  '..krk..krk..',
+  '..kk....kk..',
+];
+
+/// Zumbi, a buzzing striped flyer (wings up / wings out). Faces left.
+const _zumbi0 = [
+  '.kkk....kkk.',
+  'kwwck..kcwwk',
+  'kwcck..kccwk',
+  '.kcckkkkcck.',
+  '..kkmmmmkk..',
+  '.kmmmmmmmmk.',
+  'kmwkmmmwkmmk',
+  'kmkkmmmkkmmk',
+  'kyyyyyyyyyyk',
+  '.kmmmmmmmmk.',
+  '..kyyyyyyk..',
+  '...kkkkkk...',
+];
+const _zumbi1 = [
+  '............',
+  '............',
+  'kkk......kkk',
+  'kwcckkkkccwk',
+  '..kkmmmmkk..',
+  '.kmmmmmmmmk.',
+  'kmwkmmmwkmmk',
+  'kmkkmmmkkmmk',
+  'kyyyyyyyyyyk',
+  '.kmmmmmmmmk.',
+  '..kyyyyyyk..',
+  '...kkkkkk...',
+];
+
+/// Two animation frames per enemy, in [EnemyKind] order (gotita, saltin, zumbi).
+const kEnemyArt = [
+  [_gotita0, _gotita1],
+  [_saltin0, _saltin1],
+  [_zumbi0, _zumbi1],
+];
+
+/// Run pickups: a rice ball (meal, +1 hunger) and a cupcake (snack, +1 happy).
+const kMealIcon = [
+  '....kk....',
+  '...kwwk...',
+  '..kwwwwk..',
+  '..kwwwvk..',
+  '.kwwwwwvk.',
+  '.kwwwwwvk.',
+  'kwwwwwwwvk',
+  'kwwzzzzwvk',
+  'kwwzzzzvvk',
+  '.kkkkkkkk.',
+];
+const kSnackIcon = [
+  '....kk....',
+  '...krrk...',
+  '..kpkkpk..',
+  '.kppppwpk.',
+  'kpppppppwk',
+  'kkkkkkkkkk',
+  '.koyoyoyk.',
+  '.koyoyoyk.',
+  '..koyoyk..',
+  '..kkkkkk..',
+];
+
+const _gorro = [
+  '....kk....',
+  '...kwwk...',
+  '...kkkk...',
+  '..krrrrk..',
+  '.krrrrrrk.',
+  '.krwrrrrk.',
+  'krrrrrrrrk',
+  'kwwwwwwwwk',
+  'kvvvvvvvvk',
+  'kkkkkkkkkk',
+];
+const _gafas = [
+  '..........',
+  '..........',
+  'kkkk..kkkk',
+  'kswkkkkswk',
+  'kssk..kssk',
+  'kssk..kssk',
+  'kkkk..kkkk',
+  '..........',
+  '..........',
+  '..........',
+];
+const _bufanda = [
+  '..........',
+  'kkkkkkkkkk',
+  'kggllggllk',
+  'kkkkkggllk',
+  '....kllggk',
+  '....kggllk',
+  '....kllggk',
+  '....kkkkkk',
+  '....k.k.k.',
+  '..........',
+];
+const _lazo = [
+  '..........',
+  '..........',
+  'kk......kk',
+  'kpkk..kkpk',
+  'kpppkkpppk',
+  'kpppmmpppk',
+  'kpppkkpppk',
+  'kpkk..kkpk',
+  'kk......kk',
+  '..........',
+];
+const _corona = [
+  '..........',
+  '..........',
+  'k...kk...k',
+  'kk.kyyk.kk',
+  'kykkyykkyk',
+  'kyyyyyyyyk',
+  'kyrybbyryk',
+  'kyyyyyyyyk',
+  'kkkkkkkkkk',
+  '..........',
+];
+const _capa = [
+  '..........',
+  '...kkkk...',
+  '..kryyrk..',
+  '..krrrrk..',
+  '.krrrrrrk.',
+  '.krrrrrrk.',
+  'krrrrrrrrk',
+  'krurrrrurk',
+  'krrrrrrrrk',
+  'kkkkkkkkkk',
+];
+const _pajarita = [
+  '..........',
+  '..........',
+  '..........',
+  'kk......kk',
+  'kbkk..kkbk',
+  'kbbbkkbbbk',
+  'kbbksskbbk',
+  'kbbbkkbbbk',
+  'kbkk..kkbk',
+  'kk......kk',
+];
+const _diadema = [
+  '....kk....',
+  '...kyyk...',
+  '.kkmkkmkk.',
+  'kmmk..kmmk',
+  'kmk....kmk',
+  'kmk....kmk',
+  'kmk....kmk',
+  'kk......kk',
+  '..........',
+  '..........',
+];
+const _botas = [
+  '..........',
+  'kkk..kkk..',
+  'khk..khk..',
+  'khk..khk..',
+  'khk..khk..',
+  'khhk.khhk.',
+  'khhhkkhhhk',
+  'kdddkkdddk',
+  'kkkkkkkkkk',
+  '..........',
+];
+const _casco = [
+  '..........',
+  '...kkkk...',
+  '..kvvvvk..',
+  '.kvwvvvvk.',
+  '.kvvrrvvk.',
+  'kvvvrrvvvk',
+  'kvkkkkkkvk',
+  'kvkcccckvk',
+  'kkkkkkkkkk',
+  '..........',
+];
+const _flor = [
+  '...kkkk...',
+  '.kkppppkk.',
+  'kppkyykppk',
+  'kppyyyyppk',
+  'kppkyykppk',
+  '.kkppppkk.',
+  '...kkkk...',
+  '....kgk...',
+  '.kggkgk...',
+  '....kgk...',
+];
+const _antenas = [
+  '.kk....kk.',
+  'kyyk..kyyk',
+  '.kk....kk.',
+  '..k....k..',
+  '...k..k...',
+  '..k....k..',
+  '.kkkkkkkk.',
+  'kllllllllk',
+  'kk......kk',
+  '..........',
+];
+
+/// Clothing icons by id (same ids as `kClothesIds` / Kotlin `Clothes.ALL`).
+const Map<String, List<String>> kClothesIcons = {
+  'gorro': _gorro, 'gafas': _gafas, 'bufanda': _bufanda, 'lazo': _lazo,
+  'corona': _corona, 'capa': _capa, 'pajarita': _pajarita, 'diadema': _diadema,
+  'botas': _botas, 'casco': _casco, 'flor': _flor, 'antenas': _antenas,
+};
+
+/// Spanish label for each clothing item (3x5 font, no accents).
+const Map<String, String> kClothesNames = {
+  'gorro': 'GORRO', 'gafas': 'GAFAS', 'bufanda': 'BUFANDA', 'lazo': 'LAZO',
+  'corona': 'CORONA', 'capa': 'CAPA', 'pajarita': 'PAJARITA', 'diadema': 'DIADEMA',
+  'botas': 'BOTAS', 'casco': 'CASCO', 'flor': 'FLOR', 'antenas': 'ANTENAS',
+};
+
+/// The star on top of the rainbow goal gate.
+const kStar = [
+  '....k....',
+  '...kyk...',
+  'kkkyyykkk',
+  '.kyyyyyk.',
+  '..kywyk..',
+  '..kyyyk..',
+  '.kyykyyk.',
+  '.kyk.kyk.',
+  '.kk...kk.',
+];

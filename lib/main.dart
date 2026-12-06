@@ -10,6 +10,11 @@
 //   B ................ back
 //   Select ........... settings (mark home Wi‑Fi, new egg)
 //   In the game ...... Left / Right to guess where the pet turns
+//
+// Runs: opening the RG Rotate (buttons exposed, display rotation [kRunRotation] = 0)
+// starts a run (lib/run/); closing it again ends it. Runs are buttons only:
+//   Left / Right walk · A jump, then puff up and flap · B exhale (air shot)
+//   Start pause · A on the result / refusal panel returns to the pet screen
 
 import 'dart:async';
 import 'dart:math' as math;
@@ -19,6 +24,10 @@ import 'package:flutter/services.dart';
 
 import 'bridge.dart';
 import 'pixel.dart';
+import 'run/physics.dart';
+import 'run/run_fx.dart';
+import 'run/run_painter.dart';
+import 'run/run_session.dart';
 import 'scene.dart';
 
 void main() {
@@ -54,6 +63,23 @@ class _PetScreenState extends State<PetScreen> {
   PetView view = PetView.initial;
   int frame = 0;
 
+  // ── run state (null run = pet screen) ──
+  RunSession? run;
+  final juice = RunJuice();
+  Timer? _runLoop;
+  int _runFrame = 0;
+  int _rotation = -1; // last screenRotation seen
+  final _held = <LogicalKeyboardKey>{};
+  bool _aFresh = false, _bFresh = false;
+  late final AppLifecycleListener _life;
+
+  static const _fps30 = Duration(milliseconds: 33);
+  static final _runA = {
+    LogicalKeyboardKey.gameButtonA,
+    LogicalKeyboardKey.enter,
+    LogicalKeyboardKey.space,
+  };
+
   static const _fps12 = Duration(milliseconds: 83);
 
   static final _aKeys = {
@@ -77,12 +103,27 @@ class _PetScreenState extends State<PetScreen> {
     super.initState();
     _sub = bridge.states.listen((v) {
       view = v;
+      _onRotation(v.screenRotation);
     });
     _loop = Timer.periodic(_fps12, (_) => _onFrame());
+    _life = AppLifecycleListener(
+      onHide: () {
+        run?.onHidden();
+        _held.clear();
+      },
+      // The latest rotation we know; a fresher snapshot (Kotlin pushes on start)
+      // goes through _onRotation and ends the run if the screen moved meanwhile.
+      onShow: () {
+        run?.onShown(_rotation);
+        _afterRunChange();
+      },
+    );
   }
 
   @override
   void dispose() {
+    _life.dispose();
+    _runLoop?.cancel();
     _loop.cancel();
     _sub?.cancel();
     focusNode.dispose();
@@ -92,7 +133,116 @@ class _PetScreenState extends State<PetScreen> {
   void _onFrame() {
     frame++;
     if (ui.mode == Mode.game && ui.gameRound >= 5 && frame >= ui.gameWaitUntil) _finishGame();
+    if (run == null) setState(() {}); // a run repaints from its own 30 fps loop
+  }
+
+  // ── runs ────────────────────────────────────────────────────────────────
+
+  /// Every snapshot carries the display rotation: [kRunRotation] opens a run, anything else ends it.
+  void _onRotation(int r) {
+    final before = _rotation;
+    _rotation = r;
+    final open = run;
+    if (open != null && r != kRunRotation) {
+      open.onRotation(r);
+      _afterRunChange();
+    } else if (r == kRunRotation && before != kRunRotation && open == null) {
+      _startRun();
+    }
+  }
+
+  void _startRun() {
+    final why = runRefusal(dead: view.dead, egg: view.isEgg, asleep: view.asleep, sick: view.sick);
+    run = RunSession(
+      canPlay: why == null,
+      seed: DateTime.now().millisecondsSinceEpoch,
+      owned: view.clothes.toSet(),
+      reason: why,
+    );
+    ui.mode = Mode.main; // whatever menu was open stays behind
+    juice.reset();
+    _held.clear();
+    _aFresh = _bFresh = false;
+    _runFrame = 0;
+    if (why != null) bridge.sfx('refuse');
+    _runLoop?.cancel();
+    _runLoop = Timer.periodic(_fps30, (_) => _onRunFrame());
     setState(() {});
+  }
+
+  void _onRunFrame() {
+    final r = run;
+    if (r == null) return;
+    final input = RunInput(
+      left: _held.contains(LogicalKeyboardKey.arrowLeft),
+      right: _held.contains(LogicalKeyboardKey.arrowRight),
+      aPressed: _aFresh,
+      bPressed: _bFresh,
+    );
+    _aFresh = _bFresh = false;
+    final sounds = r.tick(input);
+    for (final s in sounds) {
+      bridge.sfx(s.name);
+    }
+    if (r.game != null && !r.paused) juice.update(r.game!, sounds);
+    _runFrame++;
+    _afterRunChange();
+    setState(() {});
+  }
+
+  /// Sends a finished run's outcome (once) and leaves the run screen when closed.
+  void _afterRunChange() {
+    final r = run;
+    if (r == null) return;
+    final out = r.takeOutcome();
+    if (out != null) {
+      bridge.runFinished(out).then((ok) {
+        r.accepted = ok;
+        // Swivelled away mid-run: the result screen is gone, so say it on the pet screen.
+        if (r.closed) _toast(ok ? 'AVENTURA PERDIDA' : 'NO HA PODIDO', frames: 36);
+      });
+    }
+    if (r.closed) {
+      _runLoop?.cancel();
+      _runLoop = null;
+      run = null;
+      _held.clear();
+      setState(() {});
+    }
+  }
+
+  /// Runs are buttons only. Left/right are held; A/B count as fresh presses.
+  KeyEventResult _onRunKey(RunSession r, KeyEvent event) {
+    final k = event.logicalKey;
+    if (event is KeyUpEvent) {
+      _held.remove(k);
+      return KeyEventResult.handled;
+    }
+    if (event is! KeyDownEvent) return KeyEventResult.handled;
+    _held.add(k);
+    if (k == LogicalKeyboardKey.gameButtonStart) {
+      if (r.active) {
+        r.togglePause();
+        bridge.sfx(r.paused ? 'back' : 'ok');
+      } else {
+        r.confirm();
+      }
+    } else if (_runA.contains(k)) {
+      if (r.active) {
+        _aFresh = true;
+      } else {
+        r.confirm();
+      }
+    } else if (_bKeys.contains(k)) {
+      if (r.active) {
+        _bFresh = true;
+      } else if (r.game == null) {
+        r.confirm(); // B also leaves the refusal panel
+      }
+    }
+    if (r.closed) bridge.sfx('back');
+    _afterRunChange();
+    return KeyEventResult.handled;
   }
 
   // ── feedback helpers ────────────────────────────────────────────────────
@@ -337,6 +487,8 @@ class _PetScreenState extends State<PetScreen> {
   }
 
   KeyEventResult _onKey(FocusNode node, KeyEvent event) {
+    final r = run;
+    if (r != null) return _onRunKey(r, event);
     if (event is! KeyDownEvent) return KeyEventResult.ignored;
     final k = event.logicalKey;
     final a = _aKeys.contains(k), b = _bKeys.contains(k), select = _selectKeys.contains(k);
@@ -399,14 +551,19 @@ class _PetScreenState extends State<PetScreen> {
               child: LayoutBuilder(
                 builder: (context, box) => GestureDetector(
                   // Touch: tap what you see; long-press = settings (Select).
-                  onTapUp: (d) {
-                    final k = kGrid / box.maxWidth;
-                    _withSound(() => _onTap(d.localPosition.dx * k, d.localPosition.dy * k));
-                  },
-                  onLongPress: () => _withSound(_openSettings),
+                  // A run is buttons only: touch does nothing while it is on screen.
+                  onTapUp: run != null
+                      ? null
+                      : (d) {
+                          final k = kGrid / box.maxWidth;
+                          _withSound(() => _onTap(d.localPosition.dx * k, d.localPosition.dy * k));
+                        },
+                  onLongPress: run != null ? null : () => _withSound(_openSettings),
                   child: CustomPaint(
                     size: Size.infinite,
-                    painter: ScenePainter(view, ui, frame),
+                    painter: run != null
+                        ? RunPainter(run!, view, juice, _runFrame, DateTime.now().hour)
+                        : ScenePainter(view, ui, frame),
                   ),
                 ),
               ),

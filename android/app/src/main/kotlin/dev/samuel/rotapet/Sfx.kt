@@ -44,6 +44,8 @@ class Sfx(context: Context, private val prefs: SharedPreferences) {
             "move", "ok", "back", "refuse", "eat", "clean", "medicine", "lights", "scold",
             "good", "bad", "win", "lose", "call", "hatch", "evolve", "sick", "death",
             "spin", "land", "hop",
+            // runs (Flutter plays them from RunSfx)
+            "jump", "puff", "shot", "hit", "pickup", "defeat", "clear", "fail",
         )
 
         /** The one sound for what changed between two snapshots (most important first). */
