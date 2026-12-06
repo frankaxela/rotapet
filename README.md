@@ -34,6 +34,42 @@ Funciona con los botones y con la pantalla táctil, mezclados como quieras.
 Iconos: comida, luz, juego, medicina, baño, estado, disciplina y atención (este último solo se
 ilumina).
 
+Tocar la escena (fuera de las barras de iconos) hace que la mascota dé un saltito; el huevo
+se tambalea y si duerme solo aparece otra "Z". Es solo visual.
+
+## Aventuras (consola abierta)
+
+Al **abrir la RG Rotate** (botones a la vista; la pantalla informa rotación 0) empieza una
+aventura de plataformas con un nivel nuevo cada vez. Al **cerrarla** (rotación 1) se vuelve
+a la mascota. Las aventuras se juegan **solo con botones**: la pantalla táctil no hace nada.
+
+| Botón | En el suelo | En el aire |
+|---|---|---|
+| Izquierda/Derecha | Andar | Moverse |
+| A | Saltar | **Inflarse** y aletear hacia arriba (repite para seguir volando) |
+| B | — | **Soplar**: se desinfla y lanza un soplido que derrota enemigos |
+| Start | Pausa | Pausa |
+
+- Tres corazones de vida; pisar a un enemigo desde arriba también lo derrota. Enemigos
+  originales: **gotita**, **saltin** y **zumbi**. La meta es una puerta arcoíris con estrella.
+- **Gana:** +1 felicidad, cada comida recogida +1 hambre, cada chuche +1 felicidad (sin
+  pasar del máximo) y la ropa encontrada se guarda. Pulsa A para volver.
+- **Pierde** (sin vida, cae a un hoyo o **cierras la consola a mitad**): −1 hambre y
+  −1 felicidad. Cerrarla durante la intro "A LA AVENTURA!" no cuenta.
+- No puede salir si es un huevo, duerme, está enfermo o ha muerto ("NO PUEDE SALIR: …").
+  Si al terminar ya no puede recibir el premio, el resultado dice "NO HA PODIDO".
+- **Ropa:** 12 prendas para coleccionar (gorro, gafas, bufanda, lazo, corona, capa,
+  pajarita, diadema, botas, casco, flor, antenas); se conservan con cada huevo nuevo. Una
+  repetida se convierte en chuche. Estado → página de lugar muestra `ROPA: n/12`.
+- El fondo cambia según el lugar (casa, cafetería, parque/calle) y la hora del día.
+
+## Día y noche
+
+La hora del móvil decide la fase: **amanecer** 06–08, **día** 08–19, **atardecer** 19–21 y
+**noche** 21–06. Se ve en las ventanas de casa y cafetería, en el cielo del parque/calle y en
+las aventuras. Cada especie tiene su hora de dormir (los bebés también: PIXI duerme de 20:00
+a 08:00), así que no siempre coincide con la noche de la ventana.
+
 ## Fondos según la Wi‑Fi
 
 | Situación | Fondo |
@@ -108,6 +144,7 @@ Android conceda el permiso. Sin él, la app nunca ve la música y todo lo demás
 
 ```bash
 cd android && ./gradlew test        # motor del juego (JVM puro)
+flutter test                        # aventuras: niveles, física, partida y sesión
 python3 tools/check_sprites.py      # tamaño de los sprites
 ```
 

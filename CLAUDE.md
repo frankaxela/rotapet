@@ -9,8 +9,8 @@ Samuel's *Pixel Pomodoro*: **Kotlin owns the logic, Flutter only draws.**
 - **Original characters only.** The game *structure* follows the 1996 virtual pet
   (needs, care mistakes, 1 → 1 → 2 → 6 → 1 evolution tree). Never copy Bandai's
   character names, designs or sprite rips — not even "recoloured".
-- **Pixel-perfect:** everything is drawn on a **180×180 grid** (`kGrid`), 1 art pixel =
-  4×4 screen pixels. No anti-aliasing, no images scaled with filtering.
+- **Pixel-perfect:** everything is drawn on a **240×240 grid** (`kGrid`), 1 art pixel =
+  3×3 screen pixels. No anti-aliasing, no images scaled with filtering.
 - **Palette:** use the `P` colours in `lib/pixel.dart` (Sweetie 16 + extras). Add new
   colours there, not inline.
 - **Font:** 3×5 uppercase pixel font, no accents (write `DIAS`, `BANO`). Add glyphs to
@@ -28,10 +28,20 @@ Flutter (lib/)                          Kotlin (android/app/src/main/kotlin/dev/
   pixel.dart  palette, font, Px helpers   PlaceMonitor.kt  Wi‑Fi → HOME / CAFE / OUTSIDE
 ```
 
+- **Exception — runs (`lib/run/`):** the side-scrolling run is game logic written in pure
+  Dart (`level.dart` generator, `physics.dart`, `run_game.dart` state machine,
+  `run_session.dart` rotation/lifecycle controller; drawing in `run_painter.dart`,
+  `run_backdrop.dart`, `run_fx.dart`). Kotlin only applies the outcome
+  (`PetEngine.finishRun`). Opening the RG Rotate (display rotation **0**, buttons exposed,
+  `kRunRotation`) starts a run; closing it (rotation **1**, `PET_ROTATION` in
+  `MainActivity.kt`) returns to the pet screen — closing mid-run is a loss, during the intro
+  it costs nothing. Runs are buttons only (touch ignored), 30 fps.
 - Channels: `rotapet/commands` (MethodChannel, every action returns `bool` = accepted) and
   `rotapet/state` (EventChannel, map from `PetEngine.snapshot()` + place fields).
 - Commands: `feedMeal`, `feedSnack`, `play{won}`, `lights`, `medicine`, `clean`,
-  `discipline`, `newEgg`, `markHome`, `clearHomes`, `sfx{name}`, `toggleSound`.
+  `discipline`, `newEgg`, `markHome`, `clearHomes`, `sfx{name}`, `toggleSound`,
+  `runFinished{won, meals, snacks, clothes}` (false = refused: egg/asleep/sick/dead).
+  The state map also carries `screenRotation` and `clothes`.
 - Input: buttons and touch both work everywhere. Touch hit-testing reuses the layout
   constants in `scene.dart` (`iconPos`, `*RowsY`, `inPanel`) — change them, not copies.
 - Sound: `tools/make_sounds.py` synthesises `res/raw/sfx_*.wav`; `Sfx.kt` plays them
@@ -52,7 +62,7 @@ Flutter (lib/)                          Kotlin (android/app/src/main/kotlin/dev/
 | Stage | Species | Notes |
 |---|---|---|
 | Egg | HUEVO (`egg`) | hatches after 5 min |
-| Baby | PIXI | 65 min, never sleeps |
+| Baby | PIXI | 65 min, sleeps 20:00–08:00 |
 | Child | BLOOP | until age 3 |
 | Teen | NOVA (good) / SMOG (poor care) | ≤1 care mistake → NOVA |
 | Adult | COMETA > ORBI > GLITCH > MOCHI > SLIMO > ROCA | healthiest → least healthy |
@@ -93,5 +103,7 @@ mistakes, evolution thresholds), free asset sources and the Wi‑Fi design.
 - [ ] Walk animation between places when the Wi‑Fi changes
 - [x] Sound effects (generated chiptune, `tools/make_sounds.py`)
 - [x] Spotify now-playing ticker + dancing pet
+- [x] Roguelike runs when the RG Rotate is opened (clothes collection, 8 run SFX)
+- [ ] Wardrobe: wear the collected clothes on the pet
 - [ ] Two-frame animations per character
 - [ ] Hall of fame: past pets with age and final form
