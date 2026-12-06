@@ -150,15 +150,26 @@ bool isCompletable(Level l) {
   return false;
 }
 
-/// Deterministic for a given [seed]. Retries with `seed * 31 + attempt` until
-/// [isCompletable]; falls back to a flat run (never needed in practice).
-Level generateLevel(int seed, {Set<String> owned = const {}}) {
+/// Deterministic for a given [seed]. See [generateLevelWithStats].
+Level generateLevel(int seed, {Set<String> owned = const {}}) =>
+    generateLevelWithStats(seed, owned: owned).level;
+
+/// Like [generateLevel] but also reports how many builds were needed
+/// (`attempts`, 1 = the first build was already completable) and whether the
+/// flat fallback was used. Retries use `seed * 31 + attempt`.
+({Level level, int attempts, bool fallback}) generateLevelWithStats(int seed,
+    {Set<String> owned = const {}}) {
   for (var attempt = 0; attempt < 20; attempt++) {
     final l = _Builder(Random(seed * 31 + attempt), owned).build();
-    if (isCompletable(l)) return l;
+    if (isCompletable(l)) return (level: l, attempts: attempt + 1, fallback: false);
   }
-  return _Builder(Random(seed), owned, flat: true).build();
+  return (level: generateFlatLevel(seed, owned: owned), attempts: 20, fallback: true);
 }
+
+/// The last-resort fallback: an obstacle-free run with food (and maybe a
+/// clothing item). Public so tests can check it directly.
+Level generateFlatLevel(int seed, {Set<String> owned = const {}}) =>
+    _Builder(Random(seed), owned, flat: true).build();
 
 class _Builder {
   final Random rng;
@@ -192,6 +203,11 @@ class _Builder {
     }
     const start = 6, endPad = 8;
     var x = start;
+    if (flat) {
+      for (var sx = 9; sx < width - endPad; sx += 8) {
+        slot(sx, _floorRow - 1);
+      }
+    }
     while (!flat && x < width - endPad) {
       final left = width - endPad - x;
       final d = x / width;
@@ -273,7 +289,7 @@ class _Builder {
           }
         }
       case 4:
-        final h = 5 + rng.nextInt(4); // top at row 4..2 with floor 12
+        final h = 5 + rng.nextInt(4); // wall top at row 7..4 (floor row 12)
         block(x + 3, h);
         if (rng.nextBool()) block(x + 4, h - 1);
         slot(x + 1, _floorRow - 1);

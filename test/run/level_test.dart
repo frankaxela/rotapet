@@ -26,6 +26,9 @@ void main() {
       final l = generateLevel(s);
       expect(l.height, 13);
       expect(isCompletable(l), isTrue, reason: 'seed $s');
+      final st = generateLevelWithStats(s);
+      expect(st.fallback, isFalse, reason: 'seed $s used fallback');
+      expect(st.attempts, 1, reason: 'seed $s needed a retry');
       expect(l.width ~/ 15, inInclusiveRange(10, 14));
       expect(l.width % 15, 0);
       final food =
@@ -118,5 +121,56 @@ void main() {
     ]);
     // row 0 is the ceiling, so the only corridor (row 1) is cut by spikes.
     expect(isCompletable(sealedBySpikes), isFalse);
+  });
+
+  test('pit: bottom row never links ledges; flying over a pit does', () {
+    final viaBottomRow = Level.fromRows([
+      '#########',
+      '#########',
+      '#########',
+      '#S#####G#',
+      '#.#####.#',
+      '#.......#', // bottom row is a pit here: not walkable/flyable
+    ]);
+    expect(isCompletable(viaBottomRow), isFalse);
+    final flyOver = Level.fromRows([
+      '.........',
+      '.........',
+      '.........',
+      '.S.....G.',
+      '###...###',
+    ]);
+    expect(isCompletable(flyOver), isTrue);
+  });
+
+  test('flat fallback is well-formed', () {
+    for (var s = 0; s < 100; s++) {
+      final l = generateFlatLevel(s);
+      expect(isCompletable(l), isTrue);
+      final food = l.pickups.where((p) => p.kind != PickupKind.clothing);
+      expect(food.length, inInclusiveRange(3, 5));
+      for (final p in l.pickups) {
+        expect(l.at(p.tx, p.ty), Tile.empty);
+        expect(l.at(p.tx, p.ty + 1), Tile.solid);
+      }
+    }
+    final withClothes = [
+      for (var s = 0; s < 100; s++) ...generateFlatLevel(s).pickups
+    ].where((p) => p.kind == PickupKind.clothing);
+    expect(withClothes, isNotEmpty);
+  });
+
+  test('all clothes owned still yields a valid clothing id', () {
+    final owned = kClothesIds.toSet();
+    var seen = 0;
+    for (var s = 0; s < 200; s++) {
+      for (final p in generateLevel(s, owned: owned).pickups) {
+        if (p.kind == PickupKind.clothing) {
+          expect(kClothesIds, contains(p.clothingId));
+          seen++;
+        }
+      }
+    }
+    expect(seen, greaterThan(40));
   });
 }
