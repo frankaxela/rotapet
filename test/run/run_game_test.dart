@@ -34,7 +34,60 @@ void _onPet(RunGame g, Enemy e) {
   e.y = g.pet.y;
 }
 
+bool _overlapsSolid(Level l, Enemy e) {
+  for (var ty = (e.y / tile).floor();
+      ty <= ((e.y + kEnemySize - 0.001) / tile).floor();
+      ty++) {
+    for (var tx = (e.x / tile).floor();
+        tx <= ((e.x + kEnemySize - 0.001) / tile).floor();
+        tx++) {
+      if (l.at(tx, ty) == Tile.solid) return true;
+    }
+  }
+  return false;
+}
+
 void main() {
+  test('zumbi next to a solid block never overlaps a solid tile', () {
+    final l = Level.fromRows([
+      '#' * 20,
+      '#${'.' * 18}#',
+      '#${'.' * 18}#',
+      '#.S...###..........#',
+      '#...########.......#',
+      '#' * 20,
+    ], enemies: const [EnemySpawn(EnemyKind.zumbi, 4, 3)]);
+    final g = _playing(l);
+    for (var i = 0; i < 120; i++) {
+      g.update(RunInput());
+      for (final e in g.enemies) {
+        expect(_overlapsSolid(l, e), isFalse, reason: 'frame $i');
+      }
+    }
+  });
+
+  test('saltin at a pit edge never hops into the pit', () {
+    final l = Level.fromRows([
+      '#' * 20,
+      '#${'.' * 18}#',
+      '#${'.' * 18}#',
+      '#${'.' * 18}#',
+      '#.S.............G..#',
+      '#####......#########',
+    ], enemies: const [EnemySpawn(EnemyKind.saltin, 4, 4)]);
+    final g = _playing(l);
+    g.pet.x = 14 * 16.0; // across the pit
+    g.pet.y = _floorY;
+    final e = g.enemies.first;
+    for (var i = 0; i < 120; i++) {
+      g.pet.x = 14 * 16.0;
+      g.pet.y = _floorY;
+      g.update(RunInput());
+    }
+    expect(g.enemies, contains(e));
+    expect(e.x, lessThan(5 * 16.0));
+  });
+
   test('intro then playing', () {
     final g = RunGame(_flat());
     expect(g.phase, RunPhase.intro);

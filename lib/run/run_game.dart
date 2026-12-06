@@ -85,9 +85,13 @@ class Enemy {
           if (--_hopWait <= 0) {
             _hopWait = kHopPeriod;
             facingLeft = pet.x < x;
-            vx = facingLeft ? -kHopVx : kHopVx;
-            vy = kHopVy;
-            onGround = false;
+            final hvx = facingLeft ? -kHopVx : kHopVx;
+            // Refuse a hop that would land in a pit: wait for the next one.
+            if (_hopLands(l, hvx)) {
+              vx = hvx;
+              vy = kHopVy;
+              onGround = false;
+            }
           }
         }
         if (vx != 0) {
@@ -108,8 +112,41 @@ class Enemy {
         } else {
           x = nx;
         }
-        y = _baseY + sin(age * 2 * pi / kZumbiPeriod) * kZumbiAmp;
+        final ny = _baseY + sin(age * 2 * pi / kZumbiPeriod) * kZumbiAmp;
+        if (!_solidIn(l, x, ny)) y = ny; // never sink into a wall chunk
     }
+  }
+
+  bool _solidIn(Level l, double px, double py) {
+    for (var ty = (py / tile).floor();
+        ty <= ((py + kEnemySize - 0.001) / tile).floor();
+        ty++) {
+      for (var tx = (px / tile).floor();
+          tx <= ((px + kEnemySize - 0.001) / tile).floor();
+          tx++) {
+        if (l.at(tx, ty) == Tile.solid) return true;
+      }
+    }
+    return false;
+  }
+
+  /// Dry-runs a hop with horizontal speed [hvx]; true if it lands on a floor.
+  bool _hopLands(Level l, double hvx) {
+    final sim = Enemy(kind, x, y)
+      ..vx = hvx
+      ..vy = kHopVy;
+    for (var i = 0; i < 90; i++) {
+      final nx = sim.x + sim.vx;
+      if (sim._wallAt(l, sim.vx > 0 ? nx + kEnemySize - 0.001 : nx)) {
+        sim.vx = 0;
+      } else {
+        sim.x = nx;
+      }
+      sim._fall(l);
+      if (sim.onGround) return true;
+      if (sim.y > l.height * tile) return false;
+    }
+    return false;
   }
 
   bool _wallAt(Level l, double px) {

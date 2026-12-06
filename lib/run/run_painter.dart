@@ -270,7 +270,7 @@ class RunPainter extends CustomPainter {
   }
 
   void _panel(Px p, int y, int h) {
-    p.rect(20, y, kGrid - 40, h, const Color(0xEE1A1C2C));
+    p.rect(20, y, kGrid - 40, h, P.panelFill);
     p.rainbowBorder(20, y, kGrid - 40, h, frame);
   }
 

@@ -49,6 +49,11 @@ class P {
   static const mortar = Color(0xFF6E3328);
   static const sand = Color(0xFFE8C98F);
   static const shadow = Color(0x44000000);
+  static const panelFill = Color(0xEE1A1C2C); // run result panel
+  static const dim = Color(0xDD0A0A1A); // dark overlay behind menus
+  static const tickerBand = Color(0xCC000000); // now-playing strip
+  static const shade60 = Color(0x99000000); // translucent black, 60 %
+  static const shade67 = Color(0xAA000000); // translucent black, 67 %
 }
 
 const kRainbow = [

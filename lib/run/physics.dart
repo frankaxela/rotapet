@@ -182,7 +182,10 @@ void _moveY(RunPet p, Level l) {
 bool _touchesSpike(RunPet p, Level l) {
   for (var ty = _tileOf(p.y); ty <= _tileOf(p.y + kPetSize - _eps); ty++) {
     for (var tx = _tileOf(p.x); tx <= _tileOf(p.x + kPetSize - _eps); tx++) {
-      if (l.at(tx, ty) == Tile.spike) return true;
+      // The spikes only fill the bottom half of their tile.
+      if (l.at(tx, ty) == Tile.spike && p.y + kPetSize > ty * tile + tile / 2) {
+        return true;
+      }
     }
   }
   return false;

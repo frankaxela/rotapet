@@ -137,7 +137,7 @@ class ScenePainter extends CustomPainter {
     _pet(p);
     _placeLabel(p);
     if (!v.lightsOn) {
-      p.rect(0, sceneTop, kGrid, sceneBottom - sceneTop, const Color(0xDD0A0A1A));
+      p.rect(0, sceneTop, kGrid, sceneBottom - sceneTop, P.dim);
       if (v.asleep) _zzz(p, 133, 106);
     }
     _bars(p);
@@ -232,7 +232,7 @@ class ScenePainter extends CustomPainter {
     p.rect(160, 146, 6, _floorY - 146, P.darkBrown); // footboard
     p.rect(160, 143, 6, 3, P.wood);
     p.rect(166, 158, 52, 5, P.wood); // side rail
-    p.rect(166, 148, 52, 8, P.white); // mattress
+    p.rect(166, 148, 52, 10, P.white); // mattress, down to the rail
     p.rect(202, 142, 14, 6, P.paleCyan); // pillow
     p.rect(166, 146, 36, 14, P.blue); // blanket, draping over the side
     p.rect(166, 146, 36, 1, P.sky);
@@ -587,7 +587,12 @@ class ScenePainter extends CustomPainter {
     };
     final music = v.musicPlaying;
     if (music) _nowPlaying(p);
-    if (!v.dead) p.text('$name - $where', 6, sceneTop + (music ? 17 : 5), [P.white], scale: 2, shadow: P.ink);
+    // With the ticker up there is no room for the big label (the home window
+    // starts at y46): drop to scale 1 in the 7 px gap under the ticker band.
+    if (!v.dead) {
+      p.text('$name - $where', 6, sceneTop + (music ? 14 : 5), [P.white],
+          scale: music ? 1 : 2, shadow: P.ink);
+    }
   }
 
   /// "♪ TITLE - ARTIST" ticker along the top of the scene; scrolls when too long.
@@ -596,7 +601,7 @@ class ScenePainter extends CustomPainter {
     final song = pixelSafe(v.musicTitle ?? '');
     final line = artist.isEmpty ? song : '$song - $artist';
     const top = sceneTop + 1, h = 12, maxW = kGrid - 18;
-    p.rect(0, top, kGrid, h, const Color(0xCC000000));
+    p.rect(0, top, kGrid, h, P.tickerBand);
     p.text('♪', 4, top + 3, [P.pink]);
     final w = p.advance(line, 1);
     p.c.save();
@@ -640,7 +645,7 @@ class ScenePainter extends CustomPainter {
   // ── overlays ────────────────────────────────────────────────────────────
 
   void _panel(Px p, String title, {int top = _panelTop, int h = statusPanelH}) {
-    p.rect(0, sceneTop, kGrid, sceneBottom - sceneTop, const Color(0x99000000));
+    p.rect(0, sceneTop, kGrid, sceneBottom - sceneTop, P.shade60);
     p.rect(_panelX, top, _panelW, h, P.ink);
     p.rainbowBorder(_panelX, top, _panelW, h, frame);
     p.textCentered(title, top + 6, [P.yellow, P.orange, P.pink], scale: 2, shadow: P.purple);
@@ -703,7 +708,7 @@ class ScenePainter extends CustomPainter {
   }
 
   void _game(Px p) {
-    p.rect(0, sceneTop + 13, kGrid, 35, const Color(0xAA000000));
+    p.rect(0, sceneTop + 13, kGrid, 35, P.shade67);
     p.textCentered('IZQUIERDA O DERECHA?', sceneTop + 19, [P.yellow], scale: 1);
     for (var r = 0; r < 5; r++) {
       final Color c;

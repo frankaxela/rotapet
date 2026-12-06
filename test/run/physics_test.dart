@@ -246,6 +246,23 @@ void main() {
     expect(ev, contains(PetEvent.touchedSpike));
   });
 
+  test('spike hurts only in the bottom half of its tile', () {
+    final rows = _flatRows(20);
+    rows[kLevelHeight - 2] = '.....^..............';
+    final l = Level.fromRows(rows);
+    final ty = kLevelHeight - 2;
+    RunPet at(double y) => RunPet.spawn(l)
+      ..x = 5 * tile.toDouble() + 2
+      ..y = y
+      ..onGround = false;
+    // Hitbox ends above the half line (ty*16 + 8): top half only.
+    final high = at(ty * tile + 8 - kPetSize - 1.0);
+    expect(stepPet(high, RunInput(), l), isNot(contains(PetEvent.touchedSpike)));
+    // Hitbox reaches into the bottom half.
+    final low = at(ty * tile + 8 - kPetSize + 3.0);
+    expect(stepPet(low, RunInput(), l), contains(PetEvent.touchedSpike));
+  });
+
   test('no spike event while walking on a clean floor', () {
     final l = _flat();
     final p = RunPet.spawn(l);
