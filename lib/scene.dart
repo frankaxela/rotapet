@@ -591,7 +591,7 @@ class ScenePainter extends CustomPainter {
     // starts at y46): drop to scale 1 in the 7 px gap under the ticker band.
     if (!v.dead) {
       p.text('$name - $where', 6, sceneTop + (music ? 14 : 5), [P.white],
-          scale: music ? 1 : 2, shadow: P.ink);
+          scale: music ? 1 : 2, shadow: music ? null : P.ink); // a 1 px shadow smears scale-1 text
     }
   }
 
